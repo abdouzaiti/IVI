@@ -7,7 +7,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import type { CatalogGarment } from "../data/garments";
 import { formatLocalizedPrice, type Locale, type SiteCopy } from "../data/i18n";
 
@@ -253,30 +253,6 @@ export function NikeCampaignBanner({
         style={{ y: textScrollY }}
         className="pointer-events-none relative z-40 -mt-14 flex flex-col items-center px-6 pb-10 text-center sm:-mt-20 md:-mt-28 md:pb-12"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-4 flex items-center gap-3"
-        >
-          <span className="inline-flex h-8 w-16 items-center justify-center overflow-hidden">
-            <img
-              src="/logo.png"
-              alt="IVI Outdoor Sports"
-              referrerPolicy="no-referrer"
-              className="h-full w-full origin-center scale-[2.2] object-contain invert"
-            />
-          </span>
-          <span aria-hidden="true" className="text-white/40">·</span>
-          <span
-            className={`text-xs font-semibold text-white/90 ${
-              isRtl ? "" : "uppercase tracking-[0.22em]"
-            }`}
-          >
-            {copy.campaignEyebrow}
-          </span>
-        </motion.div>
-
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
@@ -314,15 +290,6 @@ export function NikeCampaignBanner({
           >
             <span>{copy.campaignCtaPrimary}</span>
             <ArrowDown className="size-3.5" />
-          </a>
-          <a
-            href="#rail"
-            className={`inline-flex items-center gap-2 rounded-full border border-white/45 bg-black/35 px-7 py-3 text-xs font-bold text-white backdrop-blur-md transition-all duration-150 hover:border-white hover:bg-black/60 active:scale-[0.98] whitespace-nowrap ${
-              isRtl ? "" : "uppercase tracking-[0.06em]"
-            }`}
-          >
-            <span>{copy.campaignCtaSecondary}</span>
-            <ArrowUpRight className="size-3.5" />
           </a>
         </motion.div>
       </motion.div>
