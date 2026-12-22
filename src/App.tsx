@@ -279,9 +279,8 @@ export default function App() {
                       ? "text-muted-foreground hover:text-foreground"
                       : "text-white/80 hover:text-white"
                 }`}
-                style={{ fontFamily: '"IBM Plex Sans Arabic", ui-sans-serif, sans-serif' }}
               >
-                عربي
+                AR
               </button>
             </div>
 
