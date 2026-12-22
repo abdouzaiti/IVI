@@ -1,0 +1,487 @@
+import type { ClothingRailHeroLabels } from "../components/ClothingRailHero";
+import type { CatalogGarment } from "./garments";
+
+export type Locale = "fr" | "ar";
+
+export interface LocalizedGarmentText {
+  name: string;
+  description: string;
+  fabricOrigin: string;
+  details: string[];
+}
+
+export interface SiteCopy {
+  metaTitle: string;
+  navAria: string;
+  navCampaign: string;
+  navRail: string;
+  navCollection: string;
+  navClub: string;
+  langSwitchAria: string;
+  bagButton: string;
+  campaignEyebrow: string;
+  campaignLine1: string;
+  campaignLine2: string;
+  campaignSubtitle: string;
+  campaignCtaPrimary: string;
+  campaignCtaSecondary: string;
+  heroEyebrow: string;
+  heroHeading: string;
+  heroCaption: string;
+  heroCta: string;
+  railControlsAria: string;
+  railBrandLine: string;
+  railSubLine: string;
+  autoplayActive: string;
+  autoplayPaused: string;
+  daylight: string;
+  evening: string;
+  collectionEyebrow: string;
+  collectionHeading: string;
+  filterAria: string;
+  categoryAll: string;
+  categories: Record<CatalogGarment["category"], string>;
+  viewBack: string;
+  viewFront: string;
+  viewAuto: string;
+  quickView: string;
+  sizeAriaPrefix: string;
+  addToBag: string;
+  addedToBag: string;
+  favoriteAdd: string;
+  favoriteAdded: string;
+  favoritesAria: string;
+  footerTagline: string;
+  footerShipping: string;
+  backToRail: string;
+  openBag: string;
+  railLabels: ClothingRailHeroLabels;
+  currencySuffix: string;
+  pdp: {
+    dialogAria: string;
+    closeAria: string;
+    zoomAria: string;
+    zoomActive: string;
+    prevAria: string;
+    nextAria: string;
+    angleFront: string;
+    angleBack: string;
+    angleSide: string;
+    angleSpin: string;
+    spinHint: string;
+    colorwaysLabel: string;
+    selectSize: string;
+    sizeGuide: string;
+    sizeGuideTitle: string;
+    sizeCol: string;
+    chestCol: string;
+    lengthCol: string;
+    deliveryTitle: string;
+    deliverySub: string;
+    promoNote: string;
+    specsTitle: string;
+  };
+  bag: {
+    dialogAria: string;
+    title: string;
+    piecesUnit: string;
+    closeAria: string;
+    orderLabel: string;
+    confirmedTitle: string;
+    confirmedBodyNamed: (name: string, city: string) => string;
+    confirmedBodyAnon: (city: string) => string;
+    returnToRail: string;
+    emptyTitle: string;
+    emptyBody: string;
+    sizeLabel: string;
+    decQtyAria: string;
+    incQtyAria: string;
+    removeAria: string;
+    subtotal: string;
+    shipping: string;
+    shippingFree: string;
+    total: string;
+    namePlaceholder: string;
+    emailPlaceholder: string;
+    cityPlaceholder: string;
+    submitPrefix: string;
+  };
+  garments: Record<string, LocalizedGarmentText>;
+}
+
+export const SITE_COPY: Record<Locale, SiteCopy> = {
+  fr: {
+    metaTitle: "IVI — Mode Sport & Course Outdoor",
+    navAria: "Navigation principale",
+    navCampaign: "Campagne",
+    navRail: "Le Rail",
+    navCollection: "Collection",
+    navClub: "Run Club",
+    langSwitchAria: "Changer la langue",
+    bagButton: "Panier",
+    campaignEyebrow: "IVI Outdoor Sports · Drop 2026",
+    campaignLine1: "TON ARMURE POUR",
+    campaignLine2: "DOMINER LE TERRAIN",
+    campaignSubtitle:
+      "Coupes athlétiques, matières respirantes et protection coupe-vent pensées pour la route et le trail.",
+    campaignCtaPrimary: "Découvrir le drop",
+    campaignCtaSecondary: "Voir le rail 3D",
+    heroEyebrow: "IVI Outdoor Sports · Course & Trail",
+    heroHeading: "La Collection sur le Rail",
+    heroCaption:
+      "Survolez le rail pour faire pivoter chaque pièce, glissez le long de la barre ou cliquez pour une inspection complète.",
+    heroCta: "Explorer le lookbook",
+    railControlsAria: "Contrôles de présentation du rail",
+    railBrandLine: "IVI Outdoor Sports",
+    railSubLine: "Équipement Mosta Run Club & Trail",
+    autoplayActive: "Défilement actif",
+    autoplayPaused: "Défilement en pause",
+    daylight: "Mode jour",
+    evening: "Mode nuit",
+    collectionEyebrow: "Lookbook · Course & Trail",
+    collectionHeading: "Toute la Sélection Run Club",
+    filterAria: "Filtrer la collection par catégorie",
+    categoryAll: "Tout",
+    categories: {
+      "Run Tees": "T-shirts Course",
+      Outerwear: "Coupe-vent",
+    },
+    viewBack: "Vue dos",
+    viewFront: "Vue face",
+    viewAuto: "Rotation",
+    quickView: "Aperçu",
+    sizeAriaPrefix: "Taille pour",
+    addToBag: "Ajouter au panier",
+    addedToBag: "Ajouté au panier",
+    favoriteAdd: "Ajouter aux favoris",
+    favoriteAdded: "Dans vos favoris",
+    favoritesAria: "Favoris",
+    footerTagline: "Outdoor Sports & Run Club",
+    footerShipping: "Livraison offerte dès 6 000 DA",
+    backToRail: "Retour au rail",
+    openBag: "Ouvrir le panier",
+    railLabels: {
+      front: "Face",
+      back: "Dos",
+      close: "Fermer",
+      show: "Afficher",
+    },
+    currencySuffix: "DA",
+    pdp: {
+      dialogAria: "Fiche produit",
+      closeAria: "Fermer la fiche produit",
+      zoomAria: "Activer le zoom studio",
+      zoomActive: "Zoom actif — déplacez le curseur",
+      prevAria: "Angle précédent",
+      nextAria: "Angle suivant",
+      angleFront: "Face",
+      angleBack: "Dos",
+      angleSide: "Profil",
+      angleSpin: "360°",
+      spinHint: "Glissez pour faire tourner",
+      colorwaysLabel: "Coloris disponibles",
+      selectSize: "Sélectionner la taille",
+      sizeGuide: "Guide des tailles",
+      sizeGuideTitle: "Guide des tailles IVI (cm)",
+      sizeCol: "Taille",
+      chestCol: "Poitrine",
+      lengthCol: "Longueur",
+      deliveryTitle: "Livraison rapide & Retrait club",
+      deliverySub: "Livraison offerte dès 6 000 DA · Échange sous 14 jours",
+      promoNote: "Prix unique édition Run Club — 2000 DA.",
+      specsTitle: "Détails techniques",
+    },
+    bag: {
+      dialogAria: "Panier",
+      title: "Panier IVI",
+      piecesUnit: "pcs",
+      closeAria: "Fermer le panier",
+      orderLabel: "Commande",
+      confirmedTitle: "Confirmée — Préparation en cours",
+      confirmedBodyNamed: (name, city) =>
+        `${name}, votre commande IVI Outdoor Sports est bien enregistrée${city ? ` pour ${city}` : ""}. Chaque pièce est vérifiée et soigneusement emballée.`,
+      confirmedBodyAnon: (city) =>
+        `Votre commande IVI Outdoor Sports est bien enregistrée${city ? ` pour ${city}` : ""}. Chaque pièce est vérifiée et soigneusement emballée.`,
+      returnToRail: "Retour au rail",
+      emptyTitle: "Votre panier est vide",
+      emptyBody:
+        "Inspectez les pièces directement sur le rail ou choisissez un modèle dans le lookbook.",
+      sizeLabel: "Taille",
+      decQtyAria: "Diminuer la quantité de",
+      incQtyAria: "Augmenter la quantité de",
+      removeAria: "Retirer",
+      subtotal: "Sous-total",
+      shipping: "Livraison",
+      shippingFree: "Offerte",
+      total: "Total",
+      namePlaceholder: "Nom complet",
+      emailPlaceholder: "E-mail",
+      cityPlaceholder: "Wilaya / Ville",
+      submitPrefix: "Valider la commande",
+    },
+    garments: {
+      "mosta-run-club-tee-white": {
+        name: "T-shirt Mosta Run Club — Blanc",
+        description:
+          "T-shirt de course blanc en coton biologique épais, blason poitrine et grand motif Mosta Run Club au dos.",
+        fabricOrigin: "Entraînement Club",
+        details: [
+          "Coton biologique 290 gsm",
+          "Sérigraphie face et dos",
+          "Coupe athlétique ample",
+          "IVI Outdoor Sports",
+        ],
+      },
+      "mosta-run-club-tee-black": {
+        name: "T-shirt Mosta Run Club — Noir",
+        description:
+          "T-shirt de course noir profond en coton biologique, emblème bleu électrique devant et signature Mosta Run Club au dos.",
+        fabricOrigin: "Entraînement Club",
+        details: [
+          "Coton biologique 290 gsm",
+          "Sérigraphie face et dos",
+          "Coupe athlétique ample",
+          "IVI Outdoor Sports",
+        ],
+      },
+      "mosta-run-club-tee-white-pink": {
+        name: "T-shirt Mosta Run Club — Blanc / Rose",
+        description:
+          "T-shirt blanc en coton biologique épais rehaussé du blason rose néon devant et de l’imprimé Mosta Run Club au dos.",
+        fabricOrigin: "Entraînement Club",
+        details: [
+          "Coton biologique 290 gsm",
+          "Imprimé rose face et dos",
+          "Coupe athlétique ample",
+          "IVI Outdoor Sports",
+        ],
+      },
+      "mosta-run-club-tee-red": {
+        name: "T-shirt Mosta Run Club — Rouge Marathon",
+        description:
+          "Maillot technique rouge carmin dédié au Marathon de Mostaganem, blason blanc net et typographie dorsale affirmée.",
+        fabricOrigin: "Jour de Course",
+        details: [
+          "Jersey technique séchage rapide",
+          "Blason Marathon de Mostaganem",
+          "Maille respirante anti-humidité",
+          "Coupe athlétique",
+        ],
+      },
+      "mosta-run-club-tee-yellow": {
+        name: "T-shirt Mosta Run Club — Jaune Montpellier",
+        description:
+          "T-shirt technique jaune haute visibilité avec écusson Montpellier Run sur la poitrine et imprimé Mosta Run Club patiné au dos.",
+        fabricOrigin: "Route Haute Visibilité",
+        details: [
+          "Jersey technique séchage rapide",
+          "Écusson Montpellier Run",
+          "Teinte haute visibilité",
+          "Coupe athlétique",
+        ],
+      },
+      "mosta-run-club-windbreaker-lime": {
+        name: "Veste Coupe-vent Running — Volt",
+        description:
+          "Coupe-vent à capuche ultraléger et déperlant avec poignets élastiqués, écusson Montpellier Run et imprimé Mosta Run Club au dos.",
+        fabricOrigin: "Trail Toutes Saisons",
+        details: [
+          "Nylon ripstop coupe-vent",
+          "Capuche tempête compacte",
+          "Zip intégral",
+          "Poignets élastiqués",
+        ],
+      },
+    },
+  },
+  ar: {
+    metaTitle: "IVI — أزياء الرياضة والجري في الهواء الطلق",
+    navAria: "التنقل الرئيسي",
+    navCampaign: "الحملة",
+    navRail: "العارضة",
+    navCollection: "التشكيلة",
+    navClub: "نادي الجري",
+    langSwitchAria: "تغيير اللغة",
+    bagButton: "السلة",
+    campaignEyebrow: "IVI للرياضات الخارجية · إصدار 2026",
+    campaignLine1: "درعك الرياضي",
+    campaignLine2: "للسيطرة على الميدان",
+    campaignSubtitle:
+      "قصات رياضية، أقمشة مسامية وحماية من الرياح مصممة للجري على الطرقات والتريل.",
+    campaignCtaPrimary: "اكتشف الإصدار",
+    campaignCtaSecondary: "شاهد العارضة 3D",
+    heroEyebrow: "IVI للرياضات الخارجية · الجري والتريل",
+    heroHeading: "التشكيلة على العارضة",
+    heroCaption:
+      "مرّر فوق العارضة لاستدارة كل قطعة، اسحبها على طول القضيب، أو انقر لمعاينة كاملة.",
+    heroCta: "استكشف التشكيلة",
+    railControlsAria: "أدوات عرض العارضة",
+    railBrandLine: "IVI للرياضات الخارجية",
+    railSubLine: "أزياء نادي Mosta Run Club والتريل",
+    autoplayActive: "التدوير التلقائي مفعل",
+    autoplayPaused: "التدوير التلقائي متوقف",
+    daylight: "الوضع النهاري",
+    evening: "الوضع الليلي",
+    collectionEyebrow: "عرض خاص · الجري والتريل",
+    collectionHeading: "تشكيلة نادي الجري الكاملة",
+    filterAria: "تصفية التشكيلة حسب الفئة",
+    categoryAll: "الكل",
+    categories: {
+      "Run Tees": "تيشرتات الجري",
+      Outerwear: "سترات خفيفة",
+    },
+    viewBack: "عرض الخلف",
+    viewFront: "عرض الأمام",
+    viewAuto: "تدوير تلقائي",
+    quickView: "معاينة",
+    sizeAriaPrefix: "المقاس لـ",
+    addToBag: "أضف للسلة",
+    addedToBag: "تمت الإضافة",
+    favoriteAdd: "أضف للمفضلة",
+    favoriteAdded: "في المفضلة",
+    favoritesAria: "المفضلة",
+    footerTagline: "الرياضات الخارجية ونادي الجري",
+    footerShipping: "توصيل مجاني ابتداءً من 6000 دج",
+    backToRail: "العودة للعارضة",
+    openBag: "فتح السلة",
+    railLabels: {
+      front: "الأمام",
+      back: "الخلف",
+      close: "إغلاق",
+      show: "عرض",
+    },
+    currencySuffix: "دج",
+    pdp: {
+      dialogAria: "تفاصيل المنتج",
+      closeAria: "إغلاق تفاصيل المنتج",
+      zoomAria: "تفعيل التكبير",
+      zoomActive: "التكبير مفعل — حرك المؤشر",
+      prevAria: "الزاوية السابقة",
+      nextAria: "الزاوية التالية",
+      angleFront: "الأمام",
+      angleBack: "الخلف",
+      angleSide: "الجانب",
+      angleSpin: "360°",
+      spinHint: "اسحب للتدوير",
+      colorwaysLabel: "الألوان المتوفرة",
+      selectSize: "اختر المقاس",
+      sizeGuide: "دليل المقاسات",
+      sizeGuideTitle: "دليل مقاسات IVI (سم)",
+      sizeCol: "المقاس",
+      chestCol: "الصدر",
+      lengthCol: "الطول",
+      deliveryTitle: "توصيل سريع واستلام من النادي",
+      deliverySub: "توصيل مجاني ابتداءً من 6000 دج · استبدال خلال 14 يوماً",
+      promoNote: "سعر موحد لإصدار نادي الجري — 2000 دج.",
+      specsTitle: "التفاصيل التقنية",
+    },
+    bag: {
+      dialogAria: "سلة التسوق",
+      title: "سلة IVI",
+      piecesUnit: "قطع",
+      closeAria: "إغلاق السلة",
+      orderLabel: "طلب رقم",
+      confirmedTitle: "تم التأكيد — جاري التجهيز",
+      confirmedBodyNamed: (name, city) =>
+        `${name}، تم تسجيل طلبك من IVI للرياضات الخارجية${city ? ` إلى ${city}` : ""}. يتم فحص كل قطعة وتغليفها بعناية قبل الشحن.`,
+      confirmedBodyAnon: (city) =>
+        `تم تسجيل طلبك من IVI للرياضات الخارجية${city ? ` إلى ${city}` : ""}. يتم فحص كل قطعة وتغليفها بعناية قبل الشحن.`,
+      returnToRail: "العودة للعارضة",
+      emptyTitle: "سلتك فارغة حالياً",
+      emptyBody: "استعرض القطع مباشرة على العارضة أو اختر مقاسك من التشكيلة بالأسفل.",
+      sizeLabel: "المقاس",
+      decQtyAria: "تقليل الكمية لـ",
+      incQtyAria: "زيادة الكمية لـ",
+      removeAria: "حذف",
+      subtotal: "المجموع الفرعي",
+      shipping: "التوصيل",
+      shippingFree: "مجاني",
+      total: "المجموع الكلي",
+      namePlaceholder: "الاسم الكامل",
+      emailPlaceholder: "البريد الإلكتروني",
+      cityPlaceholder: "الولاية / المدينة",
+      submitPrefix: "تأكيد الطلب",
+    },
+    garments: {
+      "mosta-run-club-tee-white": {
+        name: "تيشرت Mosta Run Club — أبيض",
+        description:
+          "تيشرت جري أبيض من القطن العضوي الثقيل، بشعار على الصدر وطباعة بارزة لـ Mosta Run Club في الخلف.",
+        fabricOrigin: "تدريبات النادي",
+        details: [
+          "قطن عضوي 290 gsm",
+          "طباعة أمامية وخلفية",
+          "قصة رياضية مريحة",
+          "IVI للرياضات الخارجية",
+        ],
+      },
+      "mosta-run-club-tee-black": {
+        name: "تيشرت Mosta Run Club — أسود",
+        description:
+          "تيشرت جري أسود داكن من القطن العضوي، بشعار أزرق لامع في الأمام وتوقيع Mosta Run Club في الخلف.",
+        fabricOrigin: "تدريبات النادي",
+        details: [
+          "قطن عضوي 290 gsm",
+          "طباعة أمامية وخلفية",
+          "قصة رياضية مريحة",
+          "IVI للرياضات الخارجية",
+        ],
+      },
+      "mosta-run-club-tee-white-pink": {
+        name: "تيشرت Mosta Run Club — أبيض / وردي",
+        description:
+          "تيشرت أبيض من القطن العضوي الثقيل مزين بشعار وردي ساطع في الأمام وطباعة Mosta Run Club في الخلف.",
+        fabricOrigin: "تدريبات النادي",
+        details: [
+          "قطن عضوي 290 gsm",
+          "طباعة وردية أمامية وخلفية",
+          "قصة رياضية مريحة",
+          "IVI للرياضات الخارجية",
+        ],
+      },
+      "mosta-run-club-tee-red": {
+        name: "تيشرت Mosta Run Club — أحمر ماراثون",
+        description:
+          "تيشرت تقني باللون الأحمر القرمزي خاص بماراثون مستغانم، بشعار أبيض أنيق وطباعة خلفية جريئة.",
+        fabricOrigin: "يوم السباق",
+        details: [
+          "نسيج تقني سريع الجفاف",
+          "شعار ماراثون مستغانم",
+          "تهوية ومقاومة للرطوبة",
+          "قصة رياضية",
+        ],
+      },
+      "mosta-run-club-tee-yellow": {
+        name: "تيشرت Mosta Run Club — أصفر مونبلييه",
+        description:
+          "تيشرت تقني أصفر عالي الوضوح مع شعار Montpellier Run على الصدر وطباعة Mosta Run Club في الخلف.",
+        fabricOrigin: "جري عالي الوضوح",
+        details: [
+          "نسيج تقني سريع الجفاف",
+          "شعار Montpellier Run",
+          "لون عالي الوضوح",
+          "قصة رياضية",
+        ],
+      },
+      "mosta-run-club-windbreaker-lime": {
+        name: "سترة الجري الواقية من الرياح — فولت",
+        description:
+          "سترة خفيفة جداً ومقاومة للماء بغطاء رأس وأساور مطاطية، مع شعار Montpellier Run وطباعة Mosta Run Club.",
+        fabricOrigin: "تريل لجميع الفصول",
+        details: [
+          "نايلون ريبستوب مقاوم للرياح",
+          "غطاء رأس عملي",
+          "سحاب أمامي كامل",
+          "أساور مطاطية",
+        ],
+      },
+    },
+  },
+};
+
+export function formatLocalizedPrice(price: number, currency: "USD" | "DA" = "DA", locale: Locale = "fr"): string {
+  if (currency === "DA") {
+    return locale === "ar" ? `${price} دج` : `${price} DA`;
+  }
+  return `$${price.toLocaleString()}`;
+}

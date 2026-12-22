@@ -1,9 +1,14 @@
 import * as React from "react";
-import { ArrowDown, ArrowUpRight, Moon, RotateCw, Sun } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Heart, Moon, RotateCw, Sun } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
 import { ClothingRailHero } from "./components/ClothingRailHero";
 import { GarmentThumbnail, type GarmentViewMode } from "./components/GarmentIllustration";
 import { BagDrawer, type BagItem } from "./components/BagDrawer";
+import { NikeCampaignBanner } from "./components/NikeCampaignBanner";
+import { TiltStage } from "./components/TiltCard";
+import { ProductDetailModal } from "./components/ProductDetailModal";
 import { GARMENT_COLLECTION, type CatalogGarment } from "./data/garments";
+import { SITE_COPY, formatLocalizedPrice, type Locale } from "./data/i18n";
 
 type CategoryFilter = "All" | CatalogGarment["category"];
 
@@ -14,7 +19,30 @@ const AVAILABLE_CATEGORIES = Array.from(
 const CATEGORIES: CategoryFilter[] =
   AVAILABLE_CATEGORIES.length > 1 ? ["All", ...AVAILABLE_CATEGORIES] : [];
 
+function getInitialLocale(): Locale {
+  if (typeof window === "undefined") return "fr";
+  try {
+    const saved = window.localStorage.getItem("ivi-lang");
+    return saved === "ar" ? "ar" : "fr";
+  } catch {
+    return "fr";
+  }
+}
+
+function getInitialFavorites(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem("ivi-favorites");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
+  const [locale, setLocale] = React.useState<Locale>(getInitialLocale);
   const [autoplay, setAutoplay] = React.useState(true);
   const [darkMode, setDarkMode] = React.useState(false);
   const [category, setCategory] = React.useState<CategoryFilter>("All");
@@ -22,10 +50,28 @@ export default function App() {
     Object.fromEntries(GARMENT_COLLECTION.map((g) => [g.id, "M"])),
   );
   const [cardModes, setCardModes] = React.useState<Record<string, GarmentViewMode>>({});
+  const [favorites, setFavorites] = React.useState<string[]>(getInitialFavorites);
+  const [activeProductId, setActiveProductId] = React.useState<string | null>(null);
   const [bag, setBag] = React.useState<BagItem[]>([]);
   const [bagOpen, setBagOpen] = React.useState(false);
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
   const [logoError, setLogoError] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
+
+  const copy = SITE_COPY[locale];
+  const isRtl = locale === "ar";
+
+  React.useEffect(() => {
+    const root = document.documentElement;
+    root.lang = locale;
+    root.dir = locale === "ar" ? "rtl" : "ltr";
+    document.title = SITE_COPY[locale].metaTitle;
+    try {
+      window.localStorage.setItem("ivi-lang", locale);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [locale]);
 
   React.useEffect(() => {
     const root = document.documentElement;
@@ -33,14 +79,62 @@ export default function App() {
     else root.classList.remove("dark");
   }, [darkMode]);
 
+  React.useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem("ivi-favorites", JSON.stringify(favorites));
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [favorites]);
+
+  const toggleFavorite = React.useCallback((id: string) => {
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }, []);
+
+  const localizedGarments = React.useMemo(
+    () =>
+      GARMENT_COLLECTION.map((item) => {
+        const tr = copy.garments[item.id];
+        if (!tr) return item;
+        return {
+          ...item,
+          name: tr.name,
+          description: tr.description,
+          fabricOrigin: tr.fabricOrigin,
+          details: tr.details,
+          tag: formatLocalizedPrice(item.price, item.currency ?? "DA", locale),
+        };
+      }),
+    [copy, locale],
+  );
+
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   const filteredGarments = React.useMemo(
     () =>
       category === "All"
-        ? GARMENT_COLLECTION
-        : GARMENT_COLLECTION.filter((item) => item.category === category),
-    [category],
+        ? localizedGarments
+        : localizedGarments.filter((item) => item.category === category),
+    [category, localizedGarments],
+  );
+
+  const activeProduct = React.useMemo(
+    () =>
+      activeProductId
+        ? localizedGarments.find((item) => item.id === activeProductId) ?? null
+        : null,
+    [activeProductId, localizedGarments],
   );
 
   const addToBag = (garment: CatalogGarment) => {
@@ -78,14 +172,26 @@ export default function App() {
     setBag((prev) => prev.filter((item) => !(item.garment.id === id && item.size === size)));
   };
 
+  const categoryLabel = (cat: CategoryFilter) =>
+    cat === "All" ? copy.categoryAll : copy.categories[cat];
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
-      {/* Top Navigation Bar: Strict 3-zone contract */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-3">
+      {/* Top Navigation Bar: seamless transparent over campaign hero, turns solid on scroll */}
+      <header
+        className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+          scrolled
+            ? "border-b border-border bg-background/95 backdrop-blur-md shadow-xs"
+            : "border-b border-transparent bg-transparent"
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8 px-6 py-2.5 lg:px-10">
           <a
-            href="#rail"
-            className="inline-flex items-center font-serif text-2xl font-medium tracking-[0.06em] text-foreground whitespace-nowrap shrink-0"
+            href="#campaign"
+            className={`inline-flex items-center font-display text-2xl font-extrabold whitespace-nowrap shrink-0 transition-colors duration-300 ${
+              scrolled ? "text-foreground" : "text-white"
+            }`}
           >
             {logoError ? (
               <span>IVI</span>
@@ -96,130 +202,205 @@ export default function App() {
                   alt="IVI Outdoor Sports"
                   referrerPolicy="no-referrer"
                   onError={() => setLogoError(true)}
-                  className="h-full w-full origin-center scale-[2.2] object-contain dark:invert"
+                  className={`h-full w-full origin-center scale-[2.2] object-contain transition-all duration-300 ${
+                    scrolled ? "dark:invert" : "invert"
+                  }`}
                 />
               </span>
             )}
           </a>
 
           <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-8 text-sm text-muted-foreground"
+            aria-label={copy.navAria}
+            className={`hidden md:flex items-center gap-8 text-[13px] font-semibold transition-colors duration-300 ${
+              scrolled ? "text-foreground" : "text-white"
+            } ${isRtl ? "" : "uppercase tracking-[0.06em]"}`}
           >
             <a
-              href="#rail"
-              className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+              href="#campaign"
+              className="relative py-1 transition-opacity hover:opacity-65 whitespace-nowrap shrink-0"
             >
-              The Rail
+              {copy.navCampaign}
+            </a>
+            <a
+              href="#rail"
+              className="relative py-1 transition-opacity hover:opacity-65 whitespace-nowrap shrink-0"
+            >
+              {copy.navRail}
             </a>
             <a
               href="#collection"
-              className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+              className="relative py-1 transition-opacity hover:opacity-65 whitespace-nowrap shrink-0"
             >
-              Collection
-            </a>
-            <a
-              href="#materials"
-              className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
-            >
-              Performance
+              {copy.navCollection}
             </a>
             <a
               href="#club"
-              className="transition-colors hover:text-foreground whitespace-nowrap shrink-0"
+              className="relative py-1 transition-opacity hover:opacity-65 whitespace-nowrap shrink-0"
             >
-              Run Club
+              {copy.navClub}
             </a>
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
+            <div
+              role="group"
+              aria-label={copy.langSwitchAria}
+              className={`inline-flex items-center p-0.5 text-xs transition-colors duration-300 ${
+                scrolled ? "bg-surface" : "bg-white/15 backdrop-blur-md"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setLocale("fr")}
+                aria-pressed={locale === "fr"}
+                className={`px-2.5 py-1.5 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  locale === "fr"
+                    ? scrolled
+                      ? "bg-foreground text-background"
+                      : "bg-white text-[#111111]"
+                    : scrolled
+                      ? "text-muted-foreground hover:text-foreground"
+                      : "text-white/80 hover:text-white"
+                }`}
+              >
+                FR
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("ar")}
+                aria-pressed={locale === "ar"}
+                className={`px-2.5 py-1.5 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  locale === "ar"
+                    ? scrolled
+                      ? "bg-foreground text-background"
+                      : "bg-white text-[#111111]"
+                    : scrolled
+                      ? "text-muted-foreground hover:text-foreground"
+                      : "text-white/80 hover:text-white"
+                }`}
+                style={{ fontFamily: '"IBM Plex Sans Arabic", ui-sans-serif, sans-serif' }}
+              >
+                عربي
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setBagOpen(true)}
-              className="inline-flex items-center gap-2 bg-foreground px-4 py-2 text-xs font-medium tracking-wide text-background transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-all duration-300 hover:opacity-85 whitespace-nowrap shrink-0 cursor-pointer ${
+                scrolled ? "bg-foreground text-background" : "bg-white text-[#111111]"
+              }`}
             >
-              <span>Bag</span>
-              <span className="font-mono tabular-nums">({bagCount})</span>
+              <span className={isRtl ? "" : "uppercase tracking-[0.04em]"}>{copy.bagButton}</span>
+              <span dir="ltr" className="font-mono tabular-nums">({bagCount})</span>
             </button>
           </div>
         </div>
       </header>
 
       <main>
+        {/* Nike-style Campaign Hero with 3D Circular Steel Rail Displaying All Articles */}
+        <NikeCampaignBanner
+          items={localizedGarments}
+          copy={copy}
+          locale={locale}
+          isRtl={isRtl}
+          onExploreGarment={(id) => setActiveProductId(id)}
+        />
+
         {/* Interactive Clothing Rail Hero */}
-        <div id="rail">
+        <div id="rail" className="bg-background">
           <ClothingRailHero
-            items={GARMENT_COLLECTION}
-            eyebrow="IVI Outdoor Sports · Run & Trail"
-            heading="Performance Kit on the Rail"
-            caption="Glide across the rail to turn each piece forward, drag along the bar, or click any garment for full 360° front and back inspection."
+            items={localizedGarments}
+            eyebrow={copy.heroEyebrow}
+            heading={copy.heroHeading}
+            caption={copy.heroCaption}
             autoplay={autoplay}
             hanger="none"
+            labels={copy.railLabels}
+            className="bg-background"
             action={
               <a
                 href="#collection"
-                className="inline-flex items-center gap-2 border border-border bg-card px-5 py-2.5 text-xs font-medium tracking-wide text-foreground transition-colors hover:bg-surface whitespace-nowrap"
+                className={`inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap ${
+                  isRtl ? "" : "uppercase tracking-[0.06em]"
+                }`}
               >
-                <span>Explore the Lineup</span>
+                <span>{copy.heroCta}</span>
                 <ArrowDown className="size-3.5" />
               </a>
             }
           />
         </div>
 
-        {/* Studio Rail Configuration Bar (placed cleanly below the hero, outside the top bar) */}
+        {/* High-Contrast Athletic Control Bar */}
         <section
-          aria-label="Rail presentation controls"
-          className="border-y border-border bg-surface/60"
+          aria-label={copy.railControlsAria}
+          className="border-y border-border bg-surface"
         >
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5 text-xs">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-3.5 text-xs lg:px-10">
             <div className="flex flex-wrap items-center gap-2.5 text-muted-foreground">
-              <span className="font-medium text-foreground">IVI Outdoor Sports</span>
+              <span
+                className={`font-bold text-foreground ${
+                  isRtl ? "" : "uppercase tracking-[0.06em]"
+                }`}
+              >
+                {copy.railBrandLine}
+              </span>
               <span aria-hidden="true">·</span>
-              <span>Mosta Run Club &amp; Trail Gear</span>
+              <span>{copy.railSubLine}</span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setAutoplay((prev) => !prev)}
                 aria-pressed={autoplay}
-                className="inline-flex items-center gap-2 border border-border bg-card px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-surface whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 font-semibold text-foreground transition-colors hover:border-foreground whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RotateCw className={`size-3.5 ${autoplay ? "text-accent" : "text-muted-foreground"}`} />
-                <span>{autoplay ? "Autoplay Active" : "Autoplay Paused"}</span>
+                <RotateCw className={`size-3.5 ${autoplay ? "text-foreground" : "text-muted-foreground"}`} />
+                <span>{autoplay ? copy.autoplayActive : copy.autoplayPaused}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDarkMode((prev) => !prev)}
                 aria-pressed={darkMode}
-                className="inline-flex items-center gap-2 border border-border bg-card px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-surface whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 font-semibold text-foreground transition-colors hover:border-foreground whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {darkMode ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-                <span>{darkMode ? "Daylight" : "Evening"}</span>
+                <span>{darkMode ? copy.daylight : copy.evening}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {/* Featured Collection Grid */}
-        <section id="collection" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
+        {/* Nike / Adidas Flagship Product Listing Grid */}
+        <section id="collection" className="mx-auto max-w-[1440px] px-6 py-16 lg:px-10 lg:py-24">
+          <div className="flex flex-col justify-between gap-6 pb-8 md:flex-row md:items-end">
             <div>
-              <p className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
-                Outdoor &amp; Trail Kit
+              <p
+                className={`text-xs font-semibold text-muted-foreground ${
+                  isRtl ? "" : "tracking-[0.18em] uppercase"
+                }`}
+              >
+                {copy.collectionEyebrow}
               </p>
-              <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-balance sm:text-4xl">
-                The Complete Run Club Lineup
+              <h2
+                className={`mt-1.5 font-display text-4xl font-extrabold leading-[0.95] text-balance sm:text-5xl ${
+                  isRtl ? "" : "uppercase tracking-[-0.01em]"
+                }`}
+              >
+                {copy.collectionHeading}
               </h2>
             </div>
 
             {CATEGORIES.length > 0 && (
               <div
                 role="tablist"
-                aria-label="Filter collection by category"
-                className="flex flex-wrap items-center gap-1 border border-border bg-card p-1"
+                aria-label={copy.filterAria}
+                className="flex flex-wrap items-center gap-2"
               >
                 {CATEGORIES.map((cat) => (
                   <button
@@ -228,20 +409,22 @@ export default function App() {
                     role="tab"
                     aria-selected={category === cat}
                     onClick={() => setCategory(cat)}
-                    className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`rounded-full px-5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isRtl ? "" : "uppercase tracking-[0.04em]"
+                    } ${
                       category === cat
                         ? "bg-foreground text-background"
-                        : "text-muted-foreground hover:text-foreground"
+                        : "bg-surface text-foreground hover:bg-border"
                     }`}
                   >
-                    {cat}
+                    {categoryLabel(cat)}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-5 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {filteredGarments.map((item, idx) => {
               const selectedSize = selectedSizes[item.id] ?? "M";
               const mode: GarmentViewMode = cardModes[item.id] ?? "auto";
@@ -249,68 +432,125 @@ export default function App() {
               const nextMode: GarmentViewMode =
                 mode === "auto" ? "back" : mode === "back" ? "front" : "auto";
               const buttonLabel =
-                mode === "auto" ? "Show Back" : mode === "back" ? "Show Front" : "Auto Turn";
+                mode === "auto" ? copy.viewBack : mode === "back" ? copy.viewFront : copy.viewAuto;
+
+              const isFavorite = favorites.includes(item.id);
 
               return (
-                <article
+                <motion.article
                   key={item.id}
-                  className="group flex flex-col border border-border bg-card transition-transform duration-200 hover:-translate-y-0.5"
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: (idx % 3) * 0.06,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="group flex flex-col"
                 >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface p-6">
-                    <GarmentThumbnail
-                      kind={item.kind}
-                      color={item.color}
-                      trim={item.trim}
-                      viewMode={mode}
-                      turnOffsetDeg={idx * 42}
-                      image={item.image}
-                      backImage={item.backImage}
-                      sideImage={item.sideImage}
-                      alt={item.name}
-                      imageScale={item.imageScale}
-                      imageOffsetY={item.imageOffsetY}
-                    />
+                  {/* Sharp studio-grey product frame with 3D tilt & glare sweep */}
+                  <TiltStage
+                    onClick={() => setActiveProductId(item.id)}
+                    ariaLabel={`${copy.quickView} — ${item.name}`}
+                    className="relative aspect-[4/5] w-full overflow-hidden bg-surface p-7 transition-colors duration-200 group-hover:bg-border/60 cursor-pointer"
+                  >
+                    <div
+                      dir="ltr"
+                      className="absolute start-4 top-4 z-20 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
+                    >
+                      {String(idx + 1).padStart(2, "0")} / {String(filteredGarments.length).padStart(2, "0")}
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() =>
-                        setCardModes((prev) => ({ ...prev, [item.id]: nextMode }))
-                      }
-                      aria-label={`${buttonLabel} for ${item.name}`}
-                      className="absolute right-4 bottom-4 z-30 border border-border bg-card/90 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-xs transition-colors hover:text-foreground whitespace-nowrap cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(item.id);
+                      }}
+                      aria-pressed={isFavorite}
+                      aria-label={isFavorite ? copy.favoriteAdded : copy.favoriteAdd}
+                      className="absolute end-4 top-4 z-30 inline-flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur-sm transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer"
+                    >
+                      <Heart
+                        className={`size-4 transition-colors ${
+                          isFavorite ? "fill-foreground text-foreground" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
+                      <GarmentThumbnail
+                        kind={item.kind}
+                        color={item.color}
+                        trim={item.trim}
+                        viewMode={mode}
+                        turnOffsetDeg={idx * 42}
+                        image={item.image}
+                        backImage={item.backImage}
+                        sideImage={item.sideImage}
+                        alt={item.name}
+                        imageScale={item.imageScale}
+                        imageOffsetY={item.imageOffsetY}
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCardModes((prev) => ({ ...prev, [item.id]: nextMode }));
+                      }}
+                      aria-label={`${buttonLabel} — ${item.name}`}
+                      className={`absolute end-4 bottom-4 z-30 rounded-full bg-background/95 px-3.5 py-1.5 text-[11px] font-semibold text-foreground backdrop-blur-sm transition-colors hover:bg-foreground hover:text-background cursor-pointer whitespace-nowrap ${
+                        isRtl ? "" : "uppercase tracking-[0.04em] text-[10px]"
+                      }`}
                     >
                       {buttonLabel}
                     </button>
-                  </div>
+                  </TiltStage>
 
-                  <div className="flex flex-1 flex-col justify-between gap-5 p-6">
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>{item.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.fabricOrigin}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{item.weight}</span>
-                      </div>
-
-                      <div className="mt-2 flex items-baseline justify-between gap-4">
-                        <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                  {/* Crisp Nike / Adidas PDP metadata stack */}
+                  <div className="mt-4 flex flex-1 flex-col gap-2">
+                    <div className="flex items-start justify-between gap-4">
+                      <h3 className="text-[15px] font-semibold leading-snug text-foreground">
+                        <button
+                          type="button"
+                          onClick={() => setActiveProductId(item.id)}
+                          className="text-start transition-opacity hover:opacity-70 cursor-pointer"
+                        >
                           {item.name}
-                        </h3>
-                        <span className="font-mono text-sm font-medium tabular-nums text-card-foreground shrink-0">
-                          ${item.price}
-                        </span>
-                      </div>
-
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {item.description}
-                      </p>
+                        </button>
+                      </h3>
+                      <span
+                        dir="ltr"
+                        className="font-mono text-[15px] font-semibold tabular-nums text-foreground shrink-0 whitespace-nowrap"
+                      >
+                        {formatLocalizedPrice(item.price, item.currency ?? "DA", locale)}
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="size-3 shrink-0 border border-foreground/20"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span>{copy.categories[item.category]}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{item.fabricOrigin}</span>
+                    </div>
+
+                    <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground line-clamp-2">
+                      {item.description}
+                    </p>
+
+                    {/* Architectural rectangular size grid + solid Nike pill CTA */}
+                    <div className="mt-auto flex flex-col gap-3 pt-4">
                       <div
                         role="group"
-                        aria-label={`Size for ${item.name}`}
-                        className="inline-flex items-center gap-1"
+                        aria-label={`${copy.sizeAriaPrefix} ${item.name}`}
+                        className="grid grid-cols-4 gap-1.5"
                       >
                         {item.sizes.map((sz) => (
                           <button
@@ -320,10 +560,10 @@ export default function App() {
                               setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))
                             }
                             aria-pressed={selectedSize === sz}
-                            className={`size-8 font-mono text-xs transition-colors cursor-pointer ${
+                            className={`h-9 font-mono text-xs font-medium transition-colors cursor-pointer ${
                               selectedSize === sz
-                                ? "bg-foreground text-background"
-                                : "border border-border text-muted-foreground hover:text-foreground"
+                                ? "border border-foreground bg-foreground text-background font-semibold"
+                                : "border border-border bg-background text-foreground hover:border-foreground"
                             }`}
                           >
                             {sz}
@@ -334,97 +574,60 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => addToBag(item)}
-                        className="inline-flex items-center justify-center bg-foreground px-4 py-2 text-xs font-medium tracking-wide text-background transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+                        className={`inline-flex h-11 w-full items-center justify-center rounded-full bg-foreground px-6 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap cursor-pointer ${
+                          isRtl ? "" : "uppercase tracking-[0.06em]"
+                        }`}
                       >
-                        {isAdded ? "Added" : "Add to Bag"}
+                        {isAdded ? copy.addedToBag : copy.addToBag}
                       </button>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>
         </section>
-
-        {/* Technical Materials & Outdoor Construction Section */}
-        <section id="materials" className="border-t border-border bg-surface/50">
-          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
-                Technical Fabrics
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-balance sm:text-4xl">
-                Built for open-air miles, engineered to breathe at pace.
-              </h2>
-              <p className="mt-4 max-w-[46ch] text-sm leading-relaxed text-muted-foreground">
-                Every IVI Outdoor Sports garment is patterned for full-stride mobility, rapid
-                moisture transfer, and wind resistance from road tempo sessions to coastal trails.
-              </p>
-            </div>
-
-            <div className="divide-y divide-border border-y border-border lg:col-span-7">
-              <div className="grid gap-2 py-6 sm:grid-cols-3 sm:items-baseline">
-                <span className="font-mono text-xs text-muted-foreground">01. Club Cotton</span>
-                <p className="text-sm font-medium text-foreground sm:col-span-2">
-                  290gsm heavyweight combed organic cotton jersey cut for warm-ups, recovery days, and everyday movement.
-                </p>
-              </div>
-              <div className="grid gap-2 py-6 sm:grid-cols-3 sm:items-baseline">
-                <span className="font-mono text-xs text-muted-foreground">02. Race Jersey</span>
-                <p className="text-sm font-medium text-foreground sm:col-span-2">
-                  210gsm quick-dry breathable athletic knit with smooth anti-chafe seams built for marathon and track efforts.
-                </p>
-              </div>
-              <div className="grid gap-2 py-6 sm:grid-cols-3 sm:items-baseline">
-                <span className="font-mono text-xs text-muted-foreground">03. Ripstop Shell</span>
-                <p className="text-sm font-medium text-foreground sm:col-span-2">
-                  110gsm windproof, water-repellent micro-ripstop nylon with a storm hood, full-zip front, and elasticated cuffs.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer id="club" className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-6 py-12 text-xs text-muted-foreground sm:flex-row sm:items-center">
+      {/* Bold Monochrome Flagship Footer (Nike / Adidas signature dark band) */}
+      <footer id="club" className="bg-[#111111] text-white dark:border-t dark:border-border dark:bg-[#050505]">
+        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-6 px-6 py-12 text-xs text-white/70 sm:flex-row sm:items-center lg:px-10">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center font-serif text-base font-medium tracking-[0.06em] text-foreground">
+            <span className="inline-flex items-center font-display text-lg font-extrabold text-white">
               {logoError ? (
                 <span>IVI</span>
               ) : (
-                <span className="inline-flex h-7 w-14 items-center justify-center overflow-hidden">
+                <span className="inline-flex h-8 w-16 items-center justify-center overflow-hidden">
                   <img
                     src="/logo.png"
                     alt="IVI Outdoor Sports"
                     referrerPolicy="no-referrer"
                     onError={() => setLogoError(true)}
-                    className="h-full w-full origin-center scale-[2.2] object-contain dark:invert"
+                    className="h-full w-full origin-center scale-[2.2] object-contain invert"
                   />
                 </span>
               )}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>Outdoor Sports &amp; Run Club</span>
-            <span aria-hidden="true">·</span>
-            <span>Complimentary courier dispatch above $300</span>
+            <span aria-hidden="true" className="text-white/30">·</span>
+            <span className="font-medium text-white">{copy.footerTagline}</span>
+            <span aria-hidden="true" className="text-white/30">·</span>
+            <span>{copy.footerShipping}</span>
           </div>
 
           <div className="flex items-center gap-6">
             <a
               href="#rail"
-              className="inline-flex items-center gap-1 transition-colors hover:text-foreground whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-medium text-white/80 transition-colors hover:text-white whitespace-nowrap"
             >
-              <span>Back to Rail</span>
+              <span>{copy.backToRail}</span>
               <ArrowUpRight className="size-3.5" />
             </a>
             <button
               type="button"
               onClick={() => setBagOpen(true)}
-              className="transition-colors hover:text-foreground whitespace-nowrap cursor-pointer"
+              className="font-medium text-white/80 transition-colors hover:text-white whitespace-nowrap cursor-pointer"
             >
-              Open Bag ({bagCount})
+              {copy.openBag} (<span dir="ltr" className="font-mono tabular-nums">{bagCount}</span>)
             </button>
           </div>
         </div>
@@ -432,12 +635,27 @@ export default function App() {
 
       <BagDrawer
         open={bagOpen}
+        locale={locale}
         items={bag}
         onClose={() => setBagOpen(false)}
         onUpdateQty={updateQty}
         onRemove={removeFromBag}
         onClear={() => setBag([])}
       />
+
+      <ProductDetailModal
+        item={activeProduct}
+        allItems={localizedGarments}
+        locale={locale}
+        selectedSize={activeProduct ? (selectedSizes[activeProduct.id] ?? "M") : "M"}
+        isFavorite={activeProduct ? favorites.includes(activeProduct.id) : false}
+        onSelectSize={(id, sz) => setSelectedSizes((prev) => ({ ...prev, [id]: sz }))}
+        onSelectColorway={(id) => setActiveProductId(id)}
+        onToggleFavorite={toggleFavorite}
+        onAddToBag={addToBag}
+        onClose={() => setActiveProductId(null)}
+      />
     </div>
+    </MotionConfig>
   );
 }

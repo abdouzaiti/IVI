@@ -35,7 +35,7 @@ function smoothstep(edge0: number, edge1: number, x: number) {
 
 /**
  * Standalone preview card wrapper that smoothly turns through front, side, and back PNGs
- * (or displays supplied/SVG garment art) while keeping visual sizing uniform across items.
+ * in 3D space while keeping visual sizing uniform across items.
  */
 export function GarmentThumbnail({
   kind,
@@ -70,7 +70,6 @@ export function GarmentThumbnail({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const applyPose = (theta: number) => {
-      const hasSide = Boolean(sideImage);
       const front = frontRef.current;
       const sideL = sideLeftRef.current;
       const back = backRef.current;
@@ -79,16 +78,19 @@ export function GarmentThumbnail({
       const df = wrap180(theta);
       const db = wrap180(theta - 180);
 
-      if (!hasSide) {
+      if (!sideImage) {
+        const frontOp = Math.abs(df) <= 90 ? 1 : 0;
+        const backOp = Math.abs(db) < 90 ? 1 : 0;
+        const shade = (1 - 0.16 * (1 - Math.abs(Math.cos((theta * Math.PI) / 180)))).toFixed(3);
         if (front) {
-          const op = Math.abs(df) < 90 ? 1 : 0;
-          front.style.opacity = String(op);
+          front.style.opacity = String(frontOp);
           front.style.transform = `perspective(950px) rotateY(${(-df).toFixed(2)}deg)`;
+          front.style.filter = `brightness(${shade})`;
         }
         if (back) {
-          const op = Math.abs(db) <= 90 ? 1 : 0;
-          back.style.opacity = String(op);
+          back.style.opacity = String(backOp);
           back.style.transform = `perspective(950px) rotateY(${(-db).toFixed(2)}deg)`;
+          back.style.filter = `brightness(${shade})`;
         }
         return;
       }
@@ -96,10 +98,10 @@ export function GarmentThumbnail({
       const dsL = wrap180(theta - 90);
       const dsR = wrap180(theta - 270);
 
-      const frontOp = 1 - smoothstep(48, 72, Math.abs(df));
-      const backOp = 1 - smoothstep(48, 72, Math.abs(db));
-      const sideLOp = 1 - smoothstep(26, 46, Math.abs(dsL));
-      const sideROp = 1 - smoothstep(26, 46, Math.abs(dsR));
+      const frontOp = 1 - smoothstep(46, 66, Math.abs(df));
+      const backOp = 1 - smoothstep(46, 66, Math.abs(db));
+      const sideLOp = 1 - smoothstep(28, 46, Math.abs(dsL));
+      const sideROp = 1 - smoothstep(28, 46, Math.abs(dsR));
 
       const shadeFor = (d: number) =>
         (1 - 0.14 * (1 - Math.abs(Math.cos((d * Math.PI) / 180)))).toFixed(3);
@@ -143,8 +145,7 @@ export function GarmentThumbnail({
 
       if (mode === "auto") {
         const rad = (theta * Math.PI) / 180;
-        // Slow gently on front (0°) & back (180°), glide cleanly through side profiles (90° & 270°)
-        const speed = 56 * (0.58 + 0.42 * (1 - Math.cos(2 * rad)));
+        const speed = 54 * (0.68 + 0.32 * (1 - Math.cos(2 * rad)));
         theta = (theta + speed * dt) % 360;
       } else {
         const target = mode === "back" ? 180 : 0;

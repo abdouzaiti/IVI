@@ -1,14 +1,22 @@
 import type { GarmentKind, RailGarment } from "../components/ClothingRailHero";
 
+export type CurrencyCode = "USD" | "DA";
+
 export interface CatalogGarment extends RailGarment {
   kind: GarmentKind;
   color: string;
   trim: string;
   price: number;
+  currency?: CurrencyCode;
   category: "Run Tees" | "Outerwear";
   fabricOrigin: string;
   weight: string;
   sizes: ("S" | "M" | "L" | "XL")[];
+}
+
+export function formatGarmentPrice(price: number, currency: CurrencyCode = "USD"): string {
+  if (currency === "DA") return `${price}DA`;
+  return `$${price.toLocaleString()}`;
 }
 
 export const GARMENT_COLLECTION: CatalogGarment[] = [
@@ -25,8 +33,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 1.15,
     imageOffsetY: -4.0,
-    tag: "$115",
-    price: 115,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Run Tees",
     fabricOrigin: "Club Training",
     weight: "290 gsm",
@@ -46,8 +55,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 1.15,
     imageOffsetY: -4.0,
-    tag: "$115",
-    price: 115,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Run Tees",
     fabricOrigin: "Club Training",
     weight: "290 gsm",
@@ -67,8 +77,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 1.15,
     imageOffsetY: -4.0,
-    tag: "$115",
-    price: 115,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Run Tees",
     fabricOrigin: "Club Training",
     weight: "290 gsm",
@@ -88,8 +99,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 0.97,
     imageOffsetY: -1.8,
-    tag: "$125",
-    price: 125,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Run Tees",
     fabricOrigin: "Race Day",
     weight: "210 gsm",
@@ -109,8 +121,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 0.97,
     imageOffsetY: -1.8,
-    tag: "$125",
-    price: 125,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Run Tees",
     fabricOrigin: "High-Vis Road",
     weight: "210 gsm",
@@ -130,8 +143,9 @@ export const GARMENT_COLLECTION: CatalogGarment[] = [
     hasHanger: true,
     imageScale: 1.21,
     imageOffsetY: -1.8,
-    tag: "$220",
-    price: 220,
+    tag: "2000DA",
+    price: 2000,
+    currency: "DA",
     category: "Outerwear",
     fabricOrigin: "All-Weather Trail",
     weight: "110 gsm",

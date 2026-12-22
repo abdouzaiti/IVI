@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Minus, Plus, Trash2, X, Check } from "lucide-react";
 import type { CatalogGarment } from "../data/garments";
+import { SITE_COPY, formatLocalizedPrice, type Locale } from "../data/i18n";
 
 export interface BagItem {
   garment: CatalogGarment;
@@ -10,6 +11,7 @@ export interface BagItem {
 
 interface BagDrawerProps {
   open: boolean;
+  locale: Locale;
   items: BagItem[];
   onClose: () => void;
   onUpdateQty: (id: string, size: string, delta: number) => void;
@@ -19,6 +21,7 @@ interface BagDrawerProps {
 
 export function BagDrawer({
   open,
+  locale,
   items,
   onClose,
   onUpdateQty,
@@ -30,6 +33,9 @@ export function BagDrawer({
   const [shippingCity, setShippingCity] = React.useState("");
   const [orderRef, setOrderRef] = React.useState<string | null>(null);
   const closeBtnRef = React.useRef<HTMLButtonElement>(null);
+
+  const copy = SITE_COPY[locale];
+  const t = copy.bag;
 
   React.useEffect(() => {
     if (!open) return;
@@ -43,9 +49,31 @@ export function BagDrawer({
 
   if (!open) return null;
 
-  const subtotal = items.reduce((sum, entry) => sum + entry.garment.price * entry.quantity, 0);
-  const shipping = subtotal >= 300 || subtotal === 0 ? 0 : 18;
-  const total = subtotal + shipping;
+  const usdSubtotal = items.reduce(
+    (sum, entry) =>
+      sum + ((entry.garment.currency ?? "USD") === "USD" ? entry.garment.price * entry.quantity : 0),
+    0,
+  );
+  const daSubtotal = items.reduce(
+    (sum, entry) => sum + (entry.garment.currency === "DA" ? entry.garment.price * entry.quantity : 0),
+    0,
+  );
+  const usdShipping = usdSubtotal >= 300 || usdSubtotal === 0 ? 0 : 18;
+  const daShipping = daSubtotal >= 6000 || daSubtotal === 0 ? 0 : 500;
+  const usdTotal = usdSubtotal + usdShipping;
+  const daTotal = daSubtotal + daShipping;
+
+  const formatCombined = (usd: number, da: number) => {
+    const parts: string[] = [];
+    if (usd > 0) parts.push(formatLocalizedPrice(usd, "USD", locale));
+    if (da > 0) parts.push(formatLocalizedPrice(da, "DA", locale));
+    return parts.join(" + ") || formatLocalizedPrice(0, "DA", locale);
+  };
+
+  const subtotalText = formatCombined(usdSubtotal, daSubtotal);
+  const shippingText =
+    usdShipping === 0 && daShipping === 0 ? t.shippingFree : formatCombined(usdShipping, daShipping);
+  const totalText = formatCombined(usdTotal, daTotal);
 
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +87,7 @@ export function BagDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping Bag"
+      aria-label={t.dialogAria}
       className="fixed inset-0 z-50 flex justify-end"
     >
       <div
@@ -68,20 +96,20 @@ export function BagDrawer({
         className="fixed inset-0 bg-foreground/25 backdrop-blur-xs transition-opacity"
       />
 
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-background text-foreground shadow-2xl">
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-s border-border bg-background text-foreground shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-6 py-5">
           <div className="flex items-baseline gap-3">
-            <h2 className="font-serif text-2xl font-medium tracking-tight">IVI Bag</h2>
+            <h2 className="font-display text-2xl font-extrabold tracking-tight">{t.title}</h2>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
-              {items.reduce((acc, i) => acc + i.quantity, 0)} pcs
+              {items.reduce((acc, i) => acc + i.quantity, 0)} {t.piecesUnit}
             </span>
           </div>
           <button
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="Close bag"
-            className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label={t.closeAria}
+            className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -94,13 +122,14 @@ export function BagDrawer({
                 <Check className="size-4" />
               </div>
               <div>
-                <p className="font-mono text-xs text-muted-foreground">Order {orderRef}</p>
-                <h3 className="mt-1 font-serif text-2xl font-medium">
-                  Confirmed — Preparing Dispatch
-                </h3>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {t.orderLabel} <span dir="ltr">{orderRef}</span>
+                </p>
+                <h3 className="mt-1 font-serif text-2xl font-semibold">{t.confirmedTitle}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {customerName ? `${customerName}, your` : "Your"} IVI Outdoor Sports order has been logged
-                  {shippingCity ? ` for ${shippingCity}` : ""}. Each piece is inspected and packed in a weather-resistant transit sleeve.
+                  {customerName
+                    ? t.confirmedBodyNamed(customerName, shippingCity)
+                    : t.confirmedBodyAnon(shippingCity)}
                 </p>
               </div>
               <button
@@ -109,74 +138,81 @@ export function BagDrawer({
                   setOrderRef(null);
                   onClose();
                 }}
-                className="mt-2 inline-flex items-center justify-center bg-foreground px-5 py-2.5 text-xs font-medium tracking-wide text-background transition-opacity hover:opacity-90 whitespace-nowrap"
+                className="mt-2 inline-flex items-center justify-center rounded-full bg-foreground px-6 py-2.5 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap cursor-pointer"
               >
-                Return to Rail
+                {t.returnToRail}
               </button>
             </div>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-center">
-              <p className="font-serif text-xl text-foreground">Your bag is currently empty</p>
-              <p className="max-w-[30ch] text-sm text-muted-foreground">
-                Inspect gear directly on the rail or select a piece from the outdoor lineup below.
-              </p>
+              <p className="font-serif text-xl font-medium text-foreground">{t.emptyTitle}</p>
+              <p className="max-w-[30ch] text-sm text-muted-foreground">{t.emptyBody}</p>
             </div>
           ) : (
             <ul className="divide-y divide-border">
-              {items.map((entry) => (
-                <li
-                  key={`${entry.garment.id}-${entry.size}`}
-                  className="flex items-start justify-between gap-4 py-5 first:pt-0"
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="size-12 shrink-0 border border-border"
-                      style={{ backgroundColor: entry.garment.color }}
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{entry.garment.name}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Size {entry.size} · {entry.garment.category}
-                      </p>
-                      <div className="mt-3 inline-flex items-center border border-border bg-card">
-                        <button
-                          type="button"
-                          aria-label={`Decrease quantity of ${entry.garment.name}`}
-                          onClick={() => onUpdateQty(entry.garment.id, entry.size, -1)}
-                          className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <Minus className="size-3" />
-                        </button>
-                        <span className="w-7 text-center font-mono text-xs tabular-nums">
-                          {entry.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Increase quantity of ${entry.garment.name}`}
-                          onClick={() => onUpdateQty(entry.garment.id, entry.size, 1)}
-                          className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <Plus className="size-3" />
-                        </button>
+              {items.map((entry) => {
+                const localized = copy.garments[entry.garment.id];
+                const name = localized?.name ?? entry.garment.name;
+                const categoryLabel = copy.categories[entry.garment.category];
+                return (
+                  <li
+                    key={`${entry.garment.id}-${entry.size}`}
+                    className="flex items-start justify-between gap-4 py-5 first:pt-0"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div
+                        className="size-12 shrink-0 border border-border"
+                        style={{ backgroundColor: entry.garment.color }}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground">{name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {t.sizeLabel} {entry.size} · {categoryLabel}
+                        </p>
+                        <div className="mt-3 inline-flex items-center border border-border bg-card">
+                          <button
+                            type="button"
+                            aria-label={`${t.decQtyAria} ${name}`}
+                            onClick={() => onUpdateQty(entry.garment.id, entry.size, -1)}
+                            className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                          >
+                            <Minus className="size-3" />
+                          </button>
+                          <span className="w-7 text-center font-mono text-xs tabular-nums">
+                            {entry.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`${t.incQtyAria} ${name}`}
+                            onClick={() => onUpdateQty(entry.garment.id, entry.size, 1)}
+                            className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                          >
+                            <Plus className="size-3" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-3">
-                    <span className="font-mono text-sm tabular-nums">
-                      ${(entry.garment.price * entry.quantity).toLocaleString()}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${entry.garment.name}`}
-                      onClick={() => onRemove(entry.garment.id, entry.size)}
-                      className="text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  </div>
-                </li>
-              ))}
+                    <div className="flex flex-col items-end gap-3 shrink-0">
+                      <span dir="ltr" className="font-mono text-sm tabular-nums whitespace-nowrap">
+                        {formatLocalizedPrice(
+                          entry.garment.price * entry.quantity,
+                          entry.garment.currency ?? "DA",
+                          locale,
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${t.removeAria} ${name}`}
+                        onClick={() => onRemove(entry.garment.id, entry.size)}
+                        className="text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -185,16 +221,16 @@ export function BagDrawer({
           <form onSubmit={handleCheckout} className="border-t border-border bg-card px-6 py-5">
             <div className="space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span>
-                <span className="font-mono tabular-nums">${subtotal.toLocaleString()}</span>
+                <span>{t.subtotal}</span>
+                <span dir="ltr" className="font-mono tabular-nums">{subtotalText}</span>
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <span>Courier Delivery {subtotal >= 300 ? "(Complimentary)" : ""}</span>
-                <span className="font-mono tabular-nums">{shipping === 0 ? "Free" : `$${shipping}`}</span>
+                <span>{t.shipping}</span>
+                <span className="font-mono tabular-nums">{shippingText}</span>
               </div>
               <div className="flex justify-between border-t border-border pt-2 font-medium text-foreground">
-                <span>Total</span>
-                <span className="font-mono tabular-nums">${total.toLocaleString()}</span>
+                <span>{t.total}</span>
+                <span dir="ltr" className="font-mono tabular-nums">{totalText}</span>
               </div>
             </div>
 
@@ -202,7 +238,7 @@ export function BagDrawer({
               <input
                 type="text"
                 required
-                placeholder="Full name"
+                placeholder={t.namePlaceholder}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 className="col-span-2 border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
@@ -210,7 +246,7 @@ export function BagDrawer({
               <input
                 type="email"
                 required
-                placeholder="Email"
+                placeholder={t.emailPlaceholder}
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 className="border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
@@ -218,7 +254,7 @@ export function BagDrawer({
               <input
                 type="text"
                 required
-                placeholder="City"
+                placeholder={t.cityPlaceholder}
                 value={shippingCity}
                 onChange={(e) => setShippingCity(e.target.value)}
                 className="border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
@@ -227,9 +263,9 @@ export function BagDrawer({
 
             <button
               type="submit"
-              className="mt-4 w-full bg-foreground px-5 py-3 text-xs font-medium tracking-wide text-background transition-opacity hover:opacity-90 whitespace-nowrap"
+              className="mt-4 w-full rounded-full bg-foreground px-6 py-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap cursor-pointer"
             >
-              Complete Reservation — ${total.toLocaleString()}
+              {t.submitPrefix} — <span dir="ltr">{totalText}</span>
             </button>
           </form>
         )}
