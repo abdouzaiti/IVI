@@ -163,6 +163,20 @@ html[lang="ar"] {
   will-change: transform;
 }
 
+@keyframes ivi-cycle-ride {
+  from {
+    transform: translate3d(calc(100vw + 120px), 0, 0);
+  }
+  to {
+    transform: translate3d(-160px, 0, 0);
+  }
+}
+
+.ivi-cyclist-ride {
+  animation: ivi-cycle-ride 14s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ivi-hiker-climb {
     animation: none;
@@ -173,6 +187,11 @@ html[lang="ar"] {
 
   .ivi-climber-sway {
     animation: none;
+  }
+
+  .ivi-cyclist-ride {
+    animation: none;
+    transform: translate3d(22vw, 0, 0);
   }
 }
 

@@ -205,6 +205,18 @@ export function MountainHiker() {
           />
         </div>
       </div>
+
+      {/* Road cyclist riding naturally right-to-left flush along the top edge of footer#club */}
+      <div className="ivi-cyclist-ride absolute bottom-0 left-0 z-10 flex flex-col items-center">
+        <img
+          src="/cycle.gif"
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="h-[58px] w-auto translate-y-[1px] select-none object-contain object-bottom drop-shadow-[0_4px_10px_rgba(0,0,0,0.32)] sm:h-[68px] lg:h-[78px]"
+        />
+        <span className="-mt-[2px] h-[3px] w-[76%] rounded-full bg-black/50 blur-[2px]" />
+      </div>
     </div>
   );
 }
