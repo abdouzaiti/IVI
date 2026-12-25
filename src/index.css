@@ -84,6 +84,79 @@ html[lang="ar"] {
   opacity: 1;
 }
 
+@keyframes ivi-rail-run {
+  from {
+    transform: translate3d(-260px, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(100vw + 40px), 0, 0);
+  }
+}
+
+.ivi-runner-pack {
+  animation: ivi-rail-run 10s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivi-runner-pack {
+    animation: none;
+    transform: translate3d(calc(50vw - 50%), 0, 0);
+  }
+}
+
+@keyframes ivi-mountain-hike {
+  0% {
+    left: 54.2%;
+    top: 80%;
+    opacity: 0;
+  }
+  8% {
+    left: 56.8%;
+    top: 76.2%;
+    opacity: 1;
+  }
+  26% {
+    left: 62.5%;
+    top: 66.3%;
+    opacity: 1;
+  }
+  50% {
+    left: 71%;
+    top: 48.9%;
+    opacity: 1;
+  }
+  74% {
+    left: 79.3%;
+    top: 31.6%;
+    opacity: 1;
+  }
+  91% {
+    left: 86%;
+    top: 18.8%;
+    opacity: 1;
+  }
+  100% {
+    left: 86%;
+    top: 18.8%;
+    opacity: 0;
+  }
+}
+
+.ivi-hiker-climb {
+  animation: ivi-mountain-hike 12s linear infinite;
+  will-change: left, top, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivi-hiker-climb {
+    animation: none;
+    left: 71%;
+    top: 48.9%;
+    opacity: 1;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

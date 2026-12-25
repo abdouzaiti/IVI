@@ -5,7 +5,28 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'cache-public-media',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url && /\.(png|gif|webp|jpe?g|svg)(\?.*)?$/i.test(req.url)) {
+              const origSetHeader = res.setHeader.bind(res);
+              res.setHeader = ((name: string, value: number | string | readonly string[]) => {
+                if (name.toLowerCase() === 'cache-control') {
+                  return origSetHeader(name, 'public, max-age=300');
+                }
+                return origSetHeader(name, value);
+              }) as typeof res.setHeader;
+              origSetHeader('Cache-Control', 'public, max-age=300');
+            }
+            next();
+          });
+        },
+      },
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

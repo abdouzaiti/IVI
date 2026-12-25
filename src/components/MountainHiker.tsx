@@ -1,0 +1,168 @@
+/**
+ * Seamless alpine wave-mountain emerging directly upward from the top edge of
+ * the compact dark footer#club band. Starts flat at the exact footer color
+ * (#111111 light / #050505 dark), sweeps smoothly upward like a silk wave,
+ * and fades through charcoal and mist into crisp white snow at the summit
+ * where the animated IVI girl hiker climbs the ridge.
+ */
+export function MountainHiker() {
+  return (
+    <div
+      dir="ltr"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-full -mb-px h-[150px] w-full select-none overflow-x-clip sm:h-[185px] lg:h-[220px]"
+    >
+      {/* Full-width subtle base bridge ensures zero gap on ultrawide screens */}
+      <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#111111] dark:bg-[#050505]" />
+
+      {/* Right-aligned shared stage so the curved wave slope and hiker stay pixel-locked */}
+      <div className="pointer-events-none absolute bottom-0 right-0 h-full w-[900px] sm:w-[1180px] lg:w-[1440px]">
+        <svg
+          viewBox="0 0 1440 240"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <defs>
+            {/* Distant soft atmospheric wave rising from the black footer */}
+            <linearGradient id="ivi-wave-far-light" x1="0%" y1="100%" x2="0%" y2="28%">
+              <stop offset="0%" stopColor="#111111" stopOpacity="1" />
+              <stop offset="45%" stopColor="#262d38" stopOpacity="0.92" />
+              <stop offset="82%" stopColor="#64748b" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id="ivi-wave-far-dark" x1="0%" y1="100%" x2="0%" y2="28%">
+              <stop offset="0%" stopColor="#050505" stopOpacity="1" />
+              <stop offset="45%" stopColor="#1b212c" stopOpacity="0.92" />
+              <stop offset="82%" stopColor="#4f5b6e" stopOpacity="0.68" />
+              <stop offset="100%" stopColor="#9aa7b8" stopOpacity="0.48" />
+            </linearGradient>
+
+            {/* Primary mountain wave: exact footer black -> graphite -> slate -> mist -> pure snow */}
+            <linearGradient id="ivi-wave-main-light" x1="0%" y1="100%" x2="0%" y2="16%">
+              <stop offset="0%" stopColor="#111111" />
+              <stop offset="28%" stopColor="#1d222b" />
+              <stop offset="56%" stopColor="#4a5565" />
+              <stop offset="78%" stopColor="#a0aec0" />
+              <stop offset="92%" stopColor="#e5ebf2" />
+              <stop offset="100%" stopColor="#ffffff" />
+            </linearGradient>
+            <linearGradient id="ivi-wave-main-dark" x1="0%" y1="100%" x2="0%" y2="16%">
+              <stop offset="0%" stopColor="#050505" />
+              <stop offset="28%" stopColor="#131820" />
+              <stop offset="56%" stopColor="#3e4756" />
+              <stop offset="78%" stopColor="#91a0b5" />
+              <stop offset="92%" stopColor="#e5ebf2" />
+              <stop offset="100%" stopColor="#ffffff" />
+            </linearGradient>
+
+            {/* Sculpted internal shadow ribbon for silky 3D wave depth */}
+            <linearGradient id="ivi-wave-shade" x1="0%" y1="100%" x2="0%" y2="18%">
+              <stop offset="0%" stopColor="#050505" stopOpacity="0.18" />
+              <stop offset="50%" stopColor="#020617" stopOpacity="0.42" />
+              <stop offset="85%" stopColor="#94a3b8" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.24" />
+            </linearGradient>
+
+            {/* Delicate snowy crest sheen */}
+            <linearGradient id="ivi-wave-crest" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="45%" stopColor="#e2e8f0" stopOpacity="0.45" />
+              <stop offset="85%" stopColor="#ffffff" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.55" />
+            </linearGradient>
+
+            {/* Smooth snow cap fade into the upper mountain */}
+            <linearGradient id="ivi-wave-snow" x1="0%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="55%" stopColor="#f1f5f9" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.98" />
+            </linearGradient>
+          </defs>
+
+          {/* Light-mode wave layers (#111111 seamless footer join) */}
+          <g className="dark:hidden">
+            <path
+              d="M 220,242 L 220,240 C 440,240 600,214 780,192 C 940,172 1060,118 1185,96 C 1275,80 1350,126 1440,148 L 1440,242 Z"
+              fill="url(#ivi-wave-far-light)"
+            />
+            <path
+              d="M 160,242 L 160,240 C 420,240 620,224 780,192 C 935,158 1115,76 1250,44 C 1305,34 1368,86 1440,126 L 1440,242 Z"
+              fill="url(#ivi-wave-main-light)"
+            />
+          </g>
+
+          {/* Dark-mode wave layers (#050505 seamless footer join) */}
+          <g className="hidden dark:block">
+            <path
+              d="M 220,242 L 220,240 C 440,240 600,214 780,192 C 940,172 1060,118 1185,96 C 1275,80 1350,126 1440,148 L 1440,242 Z"
+              fill="url(#ivi-wave-far-dark)"
+            />
+            <path
+              d="M 160,242 L 160,240 C 420,240 620,224 780,192 C 935,158 1115,76 1250,44 C 1305,34 1368,86 1440,126 L 1440,242 Z"
+              fill="url(#ivi-wave-main-dark)"
+            />
+          </g>
+
+          {/* Curved inner wave contour for dimensional alpine sculpting */}
+          <path
+            d="M 1250,44 C 1305,34 1368,86 1440,126 L 1440,242 L 1065,242 C 1120,175 1185,112 1250,44 Z"
+            fill="url(#ivi-wave-shade)"
+          />
+
+          {/* Soft sculpted snow drape flowing smoothly along the summit wave */}
+          <path
+            d="M 1115,92 C 1168,69 1214,50 1250,44 C 1286,38 1322,60 1360,84 C 1330,96 1305,86 1282,95 C 1255,106 1236,92 1208,104 C 1178,116 1148,100 1115,92 Z"
+            fill="url(#ivi-wave-snow)"
+          />
+
+          {/* Luminous hairline sweeping along the full wave ridge */}
+          <path
+            d="M 280,238 C 480,234 650,218 780,192 C 935,158 1115,76 1250,44 C 1305,34 1368,86 1440,126"
+            fill="none"
+            stroke="url(#ivi-wave-crest)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+
+          {/* Subtle dotted climbing trail hugging the exact curve the hiker ascends */}
+          <path
+            d="M 780,192 C 935,158 1115,76 1250,44"
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity="0.48"
+            strokeWidth="1.4"
+            strokeDasharray="3.5 6"
+            strokeLinecap="round"
+          />
+
+          {/* Minimal volt-lime summit flag matching her IVI windbreaker */}
+          <line
+            x1="1250"
+            y1="44"
+            x2="1250"
+            y2="18"
+            stroke="#cbd5e1"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <path d="M 1250,19 L 1272,26 L 1250,33 Z" fill="#84cc16" />
+        </svg>
+
+        {/* Girl hiker locked pixel-accurately onto the sweeping wave slope */}
+        <div
+          className="ivi-hiker-climb absolute flex flex-col items-center"
+          style={{ transform: "translate(-50%, -92%)" }}
+        >
+          <img
+            src="/girl-hiker.gif"
+            alt=""
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="h-[52px] w-auto -rotate-[4deg] select-none object-contain object-bottom drop-shadow-[0_6px_14px_rgba(0,0,0,0.4)] sm:h-[62px] lg:h-[72px]"
+          />
+          <span className="-mt-[3px] h-[3px] w-8 rounded-full bg-black/50 blur-[2px]" />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -52,7 +52,7 @@ export interface SiteCopy {
   favoriteAdded: string;
   favoritesAria: string;
   footerTagline: string;
-  footerShipping: string;
+  footerCopyright: string;
   backToRail: string;
   openBag: string;
   railLabels: ClothingRailHeroLabels;
@@ -157,7 +157,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     favoriteAdded: "Dans vos favoris",
     favoritesAria: "Favoris",
     footerTagline: "Outdoor Sports & Run Club",
-    footerShipping: "Livraison offerte dès 6 000 DA",
+    footerCopyright: "© 2026 IVI Outdoor Sports. Tous droits réservés.",
     backToRail: "Retour au rail",
     openBag: "Ouvrir le panier",
     railLabels: {
@@ -341,7 +341,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     favoriteAdded: "في المفضلة",
     favoritesAria: "المفضلة",
     footerTagline: "الرياضات الخارجية ونادي الجري",
-    footerShipping: "توصيل مجاني ابتداءً من 6000 دج",
+    footerCopyright: "© 2026 IVI للرياضات الخارجية. جميع الحقوق محفوظة.",
     backToRail: "العودة للعارضة",
     openBag: "فتح السلة",
     railLabels: {

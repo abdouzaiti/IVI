@@ -7,6 +7,7 @@ import { BagDrawer, type BagItem } from "./components/BagDrawer";
 import { NikeCampaignBanner } from "./components/NikeCampaignBanner";
 import { TiltStage } from "./components/TiltCard";
 import { ProductDetailModal } from "./components/ProductDetailModal";
+import { MountainHiker } from "./components/MountainHiker";
 import { GARMENT_COLLECTION, type CatalogGarment } from "./data/garments";
 import { SITE_COPY, formatLocalizedPrice, type Locale } from "./data/i18n";
 
@@ -283,6 +284,20 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-pressed={darkMode}
+              aria-label={darkMode ? copy.daylight : copy.evening}
+              className={`inline-flex size-9 items-center justify-center rounded-full transition-colors duration-300 shrink-0 cursor-pointer ${
+                scrolled
+                  ? "text-foreground/80 hover:bg-surface hover:text-foreground"
+                  : "text-white/85 hover:bg-white/15 hover:text-white"
+              }`}
+            >
+              {darkMode ? <Sun className="size-[18px]" strokeWidth={1.8} /> : <Moon className="size-[18px]" strokeWidth={1.8} />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setBagOpen(true)}
               aria-label={`${copy.bagButton} (${bagCount})`}
               className={`relative inline-flex size-10 items-center justify-center rounded-full transition-colors duration-300 shrink-0 cursor-pointer ${
@@ -360,18 +375,6 @@ export default function App() {
               </span>
               <span aria-hidden="true">·</span>
               <span>{copy.railSubLine}</span>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setDarkMode((prev) => !prev)}
-                aria-pressed={darkMode}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 font-semibold text-foreground transition-colors hover:border-foreground whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {darkMode ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-                <span>{darkMode ? copy.daylight : copy.evening}</span>
-              </button>
             </div>
           </div>
         </section>
@@ -451,13 +454,18 @@ export default function App() {
                 >
                   {/* Sharp studio-grey product frame with 3D tilt & glare sweep */}
                   <TiltStage
-                    onClick={() => setActiveProductId(item.id)}
-                    ariaLabel={`${copy.quickView} — ${item.name}`}
-                    className="relative aspect-[4/5] w-full overflow-hidden bg-surface p-7 transition-colors duration-200 group-hover:bg-border/60 cursor-pointer"
+                    className="relative aspect-[4/5] w-full overflow-hidden bg-surface p-7 transition-colors duration-200 group-hover:bg-border/60"
                   >
+                    <button
+                      type="button"
+                      onClick={() => setActiveProductId(item.id)}
+                      aria-label={`${copy.quickView} — ${item.name}`}
+                      className="absolute inset-0 z-10 cursor-pointer"
+                    />
+
                     <div
                       dir="ltr"
-                      className="absolute start-4 top-4 z-20 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
+                      className="pointer-events-none absolute start-4 top-4 z-20 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
                     >
                       {String(idx + 1).padStart(2, "0")} / {String(filteredGarments.length).padStart(2, "0")}
                     </div>
@@ -479,7 +487,7 @@ export default function App() {
                       />
                     </button>
 
-                    <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
+                    <div className="pointer-events-none h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
                       <GarmentThumbnail
                         kind={item.kind}
                         color={item.color}
@@ -589,9 +597,10 @@ export default function App() {
         </section>
       </main>
 
-      {/* Bold Monochrome Flagship Footer (Nike / Adidas signature dark band) */}
-      <footer id="club" className="bg-[#111111] text-white dark:border-t dark:border-border dark:bg-[#050505]">
-        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-6 px-6 py-12 text-xs text-white/70 sm:flex-row sm:items-center lg:px-10">
+      {/* Bold Monochrome Flagship Footer with sweeping mountain wave emerging above */}
+      <footer id="club" className="relative mt-28 overflow-x-clip bg-[#111111] text-white sm:mt-32 lg:mt-40 dark:bg-[#050505]">
+        <MountainHiker />
+        <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col justify-between gap-4 px-6 py-6 text-xs text-white/70 sm:flex-row sm:items-center sm:py-7 lg:px-10">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center font-display text-lg font-extrabold text-white">
               {logoError ? (
@@ -611,7 +620,7 @@ export default function App() {
             <span aria-hidden="true" className="text-white/30">·</span>
             <span className="font-medium text-white">{copy.footerTagline}</span>
             <span aria-hidden="true" className="text-white/30">·</span>
-            <span>{copy.footerShipping}</span>
+            <span>{copy.footerCopyright}</span>
           </div>
 
           <div className="flex items-center gap-6">

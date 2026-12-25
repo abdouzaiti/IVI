@@ -974,7 +974,7 @@ export function ClothingRailHero({
         dir="ltr"
         role="group"
         aria-label={heading ?? "Clothing rail"}
-        className="relative mt-5 w-full touch-pan-y select-none"
+        className="relative mt-20 w-full touch-pan-y select-none sm:mt-24"
         style={{ height: Math.round(railY + h * bottom + h * 0.05 + 12), overflowX: "clip" }}
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}
@@ -983,6 +983,46 @@ export function ClothingRailHero({
         onPointerLeave={(event) => { if (event.pointerType === "mouse" && pointer.current.id < 0 && !size.carousel && !document.activeElement?.matches("[data-garment]:focus-visible")) choose(null); }}
         onKeyDown={onKeyDown}
       >
+        {/* Running Squad Track: Farouk -> Moh -> Abdou (leading) sprinting right along the top of the steel bar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 z-[5] overflow-hidden"
+          style={{ top: railY - railR - 94, height: 96 }}
+        >
+          <div className="ivi-runner-pack flex h-full w-fit items-end">
+            <div className="relative flex flex-col items-center -mr-1.5 sm:-mr-2">
+              <img
+                src="/farouk.gif"
+                alt=""
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="h-[66px] w-auto select-none object-contain object-bottom sm:h-[78px] md:h-[84px]"
+              />
+              <span className="h-[3px] w-9 -mt-[2px] rounded-full bg-foreground/25 blur-[2px] dark:bg-black/70" />
+            </div>
+            <div className="relative flex flex-col items-center -mr-1.5 sm:-mr-2">
+              <img
+                src="/moh.gif"
+                alt=""
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="h-[68px] w-auto select-none object-contain object-bottom sm:h-[80px] md:h-[86px]"
+              />
+              <span className="h-[3px] w-9 -mt-[2px] rounded-full bg-foreground/25 blur-[2px] dark:bg-black/70" />
+            </div>
+            <div className="relative flex flex-col items-center">
+              <img
+                src="/abdou.gif"
+                alt=""
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="h-[68px] w-auto translate-y-[4px] select-none object-contain object-bottom sm:h-[80px] md:h-[86px]"
+              />
+              <span className="h-[3px] w-9 -mt-[2px] rounded-full bg-foreground/25 blur-[2px] dark:bg-black/70" />
+            </div>
+          </div>
+        </div>
+
         <div aria-hidden="true" data-rail className="pointer-events-none absolute inset-x-0 z-0" style={{ top: railY - railR, height: railR * 2 }}>
           <div className="absolute inset-x-0 h-3 rounded-full bg-foreground/10 blur-[5px]" style={{ top: railR * 2 + 1 }} />
           <div className="absolute inset-0 rounded-full" style={{ background: "linear-gradient(to bottom, color-mix(in oklab, var(--color-muted-foreground) 35%, white) 0%, white 18%, color-mix(in oklab, var(--color-muted-foreground) 70%, white) 38%, var(--color-muted-foreground) 62%, color-mix(in oklab, var(--color-muted-foreground) 55%, black) 100%)", boxShadow: "0 1px 0 color-mix(in oklab, var(--color-foreground) 18%, transparent)" }} />
