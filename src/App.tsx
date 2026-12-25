@@ -8,6 +8,7 @@ import { NikeCampaignBanner } from "./components/NikeCampaignBanner";
 import { TiltStage } from "./components/TiltCard";
 import { ProductDetailModal } from "./components/ProductDetailModal";
 import { MountainHiker } from "./components/MountainHiker";
+import { MarvelIntro } from "./components/MarvelIntro";
 import { GARMENT_COLLECTION, type CatalogGarment } from "./data/garments";
 import { SITE_COPY, formatLocalizedPrice, type Locale } from "./data/i18n";
 
@@ -57,6 +58,7 @@ export default function App() {
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
   const [logoError, setLogoError] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+  const [showIntro, setShowIntro] = React.useState(true);
 
   const copy = SITE_COPY[locale];
   const isRtl = locale === "ar";
@@ -177,6 +179,14 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+    <MarvelIntro
+      open={showIntro}
+      locale={locale}
+      skipLabel={copy.introSkip}
+      subtitleLabel={copy.introSubtitle}
+      taglineLabel={copy.introTagline}
+      onComplete={() => setShowIntro(false)}
+    />
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       {/* Top Navigation Bar: seamless transparent over campaign hero, turns solid on scroll */}
       <header
@@ -640,7 +650,17 @@ export default function App() {
             <span>{copy.footerCopyright}</span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+                setShowIntro(true);
+              }}
+              className="font-medium text-white/80 transition-colors hover:text-white whitespace-nowrap cursor-pointer"
+            >
+              {copy.replayIntro}
+            </button>
             <a
               href="#rail"
               className="inline-flex items-center gap-1 font-medium text-white/80 transition-colors hover:text-white whitespace-nowrap"

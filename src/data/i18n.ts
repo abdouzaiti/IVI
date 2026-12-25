@@ -55,6 +55,10 @@ export interface SiteCopy {
   footerCopyright: string;
   backToRail: string;
   openBag: string;
+  replayIntro: string;
+  introSkip: string;
+  introSubtitle: string;
+  introTagline: string;
   railLabels: ClothingRailHeroLabels;
   currencySuffix: string;
   pdp: {
@@ -160,6 +164,10 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     footerCopyright: "© 2026 IVI Outdoor Sports. Tous droits réservés.",
     backToRail: "Retour au rail",
     openBag: "Ouvrir le panier",
+    replayIntro: "Revoir l’intro",
+    introSkip: "Passer l’intro",
+    introSubtitle: "Outdoor Sports",
+    introTagline: "Édition Officielle · Mosta Run Club",
     railLabels: {
       front: "Face",
       back: "Dos",
@@ -344,6 +352,10 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     footerCopyright: "© 2026 IVI للرياضات الخارجية. جميع الحقوق محفوظة.",
     backToRail: "العودة للعارضة",
     openBag: "فتح السلة",
+    replayIntro: "إعادة المقدمة",
+    introSkip: "تخطي المقدمة",
+    introSubtitle: "الرياضات الخارجية",
+    introTagline: "الإصدار الرسمي · نادي Mosta Run Club",
     railLabels: {
       front: "الأمام",
       back: "الخلف",
