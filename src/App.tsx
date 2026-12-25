@@ -427,7 +427,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-x-5 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-5 gap-y-14 pt-16 sm:grid-cols-2 sm:pt-20 lg:grid-cols-3 lg:pt-24">
             {filteredGarments.map((item, idx) => {
               const selectedSize = selectedSizes[item.id] ?? "M";
               const mode: GarmentViewMode = cardModes[item.id] ?? "auto";
@@ -450,8 +450,25 @@ export default function App() {
                     delay: (idx % 3) * 0.06,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="group flex flex-col"
+                  className="group relative flex flex-col"
                 >
+                  {idx === 0 && (
+                    <div
+                      dir="ltr"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-0 z-20 flex -translate-x-1/2 -translate-y-full flex-col items-center select-none"
+                    >
+                      <img
+                        src="/Khirou.gif"
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="h-[88px] w-auto translate-y-[2px] select-none object-contain object-bottom drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] sm:h-[100px] lg:h-[112px]"
+                      />
+                      <span className="-mt-[2px] h-[4px] w-[54%] rounded-full bg-black/35 blur-[2.5px] dark:bg-black/65" />
+                    </div>
+                  )}
+
                   {/* Sharp studio-grey product frame with 3D tilt & glare sweep */}
                   <TiltStage
                     className="relative aspect-[4/5] w-full overflow-hidden bg-surface p-7 transition-colors duration-200 group-hover:bg-border/60"
