@@ -3,145 +3,113 @@ import { AnimatePresence, motion } from "motion/react";
 import { Play } from "lucide-react";
 import type { Locale } from "../data/i18n";
 
-interface IntroPanel {
+interface IntroCharacter {
   id: string;
   gif: string;
   garment: string;
-  bg: string;
-  ink: string;
   accent: string;
+  bg: string;
   kickerFr: string;
   kickerAr: string;
   articleFr: string;
   articleAr: string;
-  tilt: number;
-  shiftX: number;
-  flipDir: number;
 }
 
-const INTRO_PANELS: IntroPanel[] = [
+const CHARACTERS: IntroCharacter[] = [
   {
     id: "abdou",
     gif: "/abdou.gif",
     garment: "/whitefront.png",
-    bg: "#0e172a",
-    ink: "#f8fafc",
     accent: "#2563eb",
+    bg: "#0b1428",
     kickerFr: "ABDOU",
     kickerAr: "عبدو",
     articleFr: "T-shirt Club · Blanc",
     articleAr: "تيشرت النادي · أبيض",
-    tilt: -3,
-    shiftX: -24,
-    flipDir: 1,
   },
   {
     id: "farouk",
     gif: "/farouk.gif",
     garment: "/blackfront.png",
-    bg: "#09131c",
-    ink: "#f8fafc",
     accent: "#0ea5e9",
+    bg: "#07141f",
     kickerFr: "FAROUK",
     kickerAr: "فاروق",
     articleFr: "T-shirt Club · Noir",
     articleAr: "تيشرت النادي · أسود",
-    tilt: 2.5,
-    shiftX: 28,
-    flipDir: -1,
   },
   {
     id: "moh",
     gif: "/moh.gif",
     garment: "/yellowfront.png",
-    bg: "#1f1904",
-    ink: "#fefce8",
     accent: "#facc15",
+    bg: "#1c1703",
     kickerFr: "MOH",
     kickerAr: "محمد",
     articleFr: "T-shirt Route · Jaune",
     articleAr: "تيشرت الجري · أصفر",
-    tilt: -2,
-    shiftX: -18,
-    flipDir: 1,
   },
   {
     id: "climber",
     gif: "/climber.gif",
     garment: "/redfront.png",
-    bg: "#230808",
-    ink: "#fef2f2",
     accent: "#dc2626",
+    bg: "#210606",
     kickerFr: "ESCALADE",
     kickerAr: "التسلق",
     articleFr: "Maillot Marathon · Rouge",
     articleAr: "مايو الماراثون · أحمر",
-    tilt: 3,
-    shiftX: 16,
-    flipDir: -1,
   },
   {
     id: "hiker",
     gif: "/girl-hiker.gif",
     garment: "/jacketfront.png",
-    bg: "#101b04",
-    ink: "#f7fee7",
     accent: "#84cc16",
+    bg: "#0f1904",
     kickerFr: "TRAIL",
     kickerAr: "تريل",
     articleFr: "Coupe-vent · Volt",
     articleAr: "سترة الرياح · فولت",
-    tilt: -2.5,
-    shiftX: -20,
-    flipDir: 1,
   },
   {
     id: "cyclist",
     gif: "/cycle.gif",
     garment: "/yellowfront.png",
-    bg: "#1b1403",
-    ink: "#fefce8",
     accent: "#eab308",
+    bg: "#191303",
     kickerFr: "CYCLISME",
     kickerAr: "دراجات",
     articleFr: "Maillot Route · Jaune",
     articleAr: "تيشرت الطريق · أصفر",
-    tilt: 2,
-    shiftX: 22,
-    flipDir: -1,
   },
   {
     id: "khirou",
     gif: "/Khirou.gif",
     garment: "/blackfront.png",
-    bg: "#07101f",
-    ink: "#f8fafc",
     accent: "#3b82f6",
+    bg: "#071020",
     kickerFr: "KHIROU",
     kickerAr: "خيرو",
     articleFr: "T-shirt Club · Noir",
     articleAr: "تيشرت النادي · أسود",
-    tilt: -1.5,
-    shiftX: 0,
-    flipDir: 1,
   },
 ];
 
-// Schedule: 7 commanding showcase beats (600ms each) -> 12-beat aggressive hyper-flip -> 2.35s IVI cutout pullback -> heavy metallic slam lockup -> punch-through exit
-type IntroPhase = "flip" | "mask" | "lockup" | "exit";
-
-const HERO_BEAT_MS = 600;
-const HYPER_BEATS_MS = [170, 155, 140, 125, 115, 105, 95, 85, 80, 75, 70, 65];
+// Master timeline (ms):
+// 1) Squad assembly center-stage (all stay inside frame, stepping smoothly aside around each arriving hero)
+// 2) 3D extruded IVI monolith walls fly-through (each wall face carries a live athlete GIF)
+// 3) Final giant IVI cutout pullback montage -> metallic sheen lockup -> zoom-through exit
+const BEAT_MS = 640;
+const WALLS_START = 5450; // ~970ms full 7-hero hold after Khirou arrives at 3840ms
+const WALLS_DURATION = 2700;
+const MASK_START = WALLS_START + WALLS_DURATION; // 8150ms
+const MASK_DURATION = 1850;
+const LOCKUP_START = MASK_START + MASK_DURATION; // 10000ms
+const EXIT_START = LOCKUP_START + 1150; // 11150ms
+const TOTAL_DURATION = EXIT_START + 600; // 11750ms
 const MASK_FLIP_MS = 85;
-const MASK_DURATION_MS = 2350;
-const LOCKUP_DURATION_MS = 1350;
-const EXIT_DURATION_MS = 600;
-const TOTAL_INTRO_MS =
-  HERO_BEAT_MS * INTRO_PANELS.length +
-  HYPER_BEATS_MS.reduce((sum, ms) => sum + ms, 0) +
-  MASK_DURATION_MS +
-  LOCKUP_DURATION_MS +
-  EXIT_DURATION_MS;
+
+type IntroPhase = "assemble" | "walls" | "mask" | "lockup" | "exit";
 
 interface MarvelIntroProps {
   open: boolean;
@@ -152,6 +120,35 @@ interface MarvelIntroProps {
   onComplete: () => void;
 }
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Computes balanced Avengers-style V-formation slot for hero i when activeIdx heroes have entered. */
+function getFormationSlot(index: number, activeIdx: number) {
+  const rank = activeIdx - index; // 0 = newest center hero, 1..6 = flanking wings
+  if (rank === 0) {
+    return { xVw: 0, yVh: 0, scale: 1.06, brightness: 1.05, opacity: 1, zIndex: 100, blur: 0 };
+  }
+  const side = rank % 2 === 1 ? -1 : 1; // odd -> left, even -> right
+  const tier = Math.ceil(rank / 2); // 1 (inner), 2 (mid), 3 (outer)
+  const offsets = [0, 12.5, 23.5, 33.5];
+  const scales = [1.06, 0.92, 0.81, 0.72];
+  const lifts = [0, -1.5, -3.2, -4.8];
+  const brightnesses = [1.05, 0.88, 0.76, 0.64];
+  const zIndices = [100, 80, 60, 40];
+
+  return {
+    xVw: side * (offsets[tier] ?? 33.5),
+    yVh: lifts[tier] ?? -4.8,
+    scale: scales[tier] ?? 0.72,
+    brightness: brightnesses[tier] ?? 0.64,
+    opacity: tier === 3 ? 0.88 : tier === 2 ? 0.94 : 1,
+    zIndex: zIndices[tier] ?? 40,
+    blur: tier === 3 ? 0.6 : 0,
+  };
+}
+
 /**
  * Bold geometric athletic "IVI" wordmark geometry shared across both the
  * montage cutout mask and the final solid metallic lockup.
@@ -159,21 +156,61 @@ interface MarvelIntroProps {
 function IviLetterPaths() {
   return (
     <g>
-      {/* Left I */}
       <rect x="64" y="22" width="76" height="176" rx="4" />
-      {/* Center V — heavy cinematic athletic slab */}
       <polygon points="168,22 252,22 300,144 348,22 432,22 344,198 256,198" />
-      {/* Right I */}
       <rect x="460" y="22" width="76" height="176" rx="4" />
     </g>
   );
 }
 
 /**
- * Marvel Studios-inspired opening title sequence featuring rapid 3D comic-panel
- * page flips of all IVI athletes wearing the actual shop garments, pulling back
- * into a giant "IVI" letter cutout before a metallic sheen lockup lifts smoothly
- * into the storefront hero.
+ * Single 3D monolith wall face displaying an animated athlete textured cleanly
+ * into the architectural IVI wall with dramatic crimson lighting.
+ */
+function WallFace({
+  character,
+  className = "",
+  style,
+}: {
+  character: IntroCharacter;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <div
+      className={`absolute overflow-hidden border border-[#dc2626]/40 ${className}`}
+      style={{
+        background: `linear-gradient(160deg, ${character.bg} 0%, #09090b 55%, ${character.accent}55 100%)`,
+        boxShadow: "inset 0 0 60px rgba(0,0,0,0.75)",
+        backfaceVisibility: "hidden",
+        ...style,
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className="ivi-intro-halftone pointer-events-none absolute inset-0 opacity-30"
+      />
+      <img
+        src={character.gif}
+        alt=""
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className="absolute bottom-0 left-1/2 h-[92%] w-auto max-w-[115%] -translate-x-1/2 select-none object-contain object-bottom drop-shadow-[0_12px_28px_rgba(0,0,0,0.8)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35"
+      />
+    </div>
+  );
+}
+
+/**
+ * Three-act Marvel-style opening sequence:
+ * 1) Full-cutout athletes rise up one-by-one into center stage while existing heroes smoothly step
+ *    aside into a tight symmetrical V-formation — keeping the whole squad together in the frame.
+ * 2) Camera flies into giant 3D extruded IVI monolith walls where each wall showcases a live athlete.
+ * 3) Dramatic pullback into the giant IVI letter cutout montage, finishing with a metallic sheen lockup.
  */
 export function MarvelIntro({
   open,
@@ -184,11 +221,16 @@ export function MarvelIntro({
   onComplete,
 }: MarvelIntroProps) {
   const isRtl = locale === "ar";
-  const [phase, setPhase] = React.useState<IntroPhase>("flip");
-  const [panelIdx, setPanelIdx] = React.useState(0);
-  const [isHyper, setIsHyper] = React.useState(false);
+  const [phase, setPhase] = React.useState<IntroPhase>("assemble");
+  const [activeIdx, setActiveIdx] = React.useState(0);
+  const [squadFull, setSquadFull] = React.useState(false);
+  const [maskIdx, setMaskIdx] = React.useState(0);
   const [reducedMotion, setReducedMotion] = React.useState(false);
+
   const doneRef = React.useRef(false);
+  const wallCameraRef = React.useRef<HTMLDivElement | null>(null);
+  const wallsWrapRef = React.useRef<HTMLDivElement | null>(null);
+  const phaseRef = React.useRef<IntroPhase>("assemble");
 
   const finish = React.useCallback(() => {
     if (doneRef.current) return;
@@ -196,7 +238,6 @@ export function MarvelIntro({
     onComplete();
   }, [onComplete]);
 
-  // Detect prefers-reduced-motion once
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -206,13 +247,14 @@ export function MarvelIntro({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Lock body scroll while intro plays and reset cleanly when replayed
   React.useEffect(() => {
     if (!open) return;
     doneRef.current = false;
-    setPhase(reducedMotion ? "lockup" : "flip");
-    setPanelIdx(0);
-    setIsHyper(false);
+    phaseRef.current = reducedMotion ? "lockup" : "assemble";
+    setPhase(phaseRef.current);
+    setActiveIdx(0);
+    setSquadFull(false);
+    setMaskIdx(0);
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -221,7 +263,6 @@ export function MarvelIntro({
     };
   }, [open, reducedMotion]);
 
-  // Keyboard skip (Escape / Space / Enter)
   React.useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -234,58 +275,104 @@ export function MarvelIntro({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, finish]);
 
-  // Master timeline driving the rapid Marvel page-flip montage & logo reveal
+  // Master timeline driving Act I hero assembly, Act II 3D walls fly-through, and Act III IVI reveal
   React.useEffect(() => {
     if (!open) return;
 
+    if (reducedMotion) {
+      const t1 = window.setTimeout(() => {
+        phaseRef.current = "exit";
+        setPhase("exit");
+      }, 1150);
+      const t2 = window.setTimeout(finish, 1650);
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
+
     const timers: number[] = [];
-    const push = (fn: () => void, ms: number) => {
+    const schedule = (fn: () => void, ms: number) => {
       timers.push(window.setTimeout(fn, ms));
     };
 
-    if (reducedMotion) {
-      push(() => setPhase("exit"), 1150);
-      push(finish, 1650);
-      return () => timers.forEach((t) => window.clearTimeout(t));
+    // Act I: Heroes arrive one by one rising into center while previous heroes step aside in frame
+    for (let i = 1; i < CHARACTERS.length; i++) {
+      const next = i;
+      schedule(() => setActiveIdx(next), i * BEAT_MS);
     }
+    schedule(() => setSquadFull(true), CHARACTERS.length * BEAT_MS);
 
-    // Beat 1..7: Crisp showcase flip of every athlete wearing a real shop garment
-    let t = HERO_BEAT_MS;
-    for (let i = 1; i < INTRO_PANELS.length; i++) {
-      const nextIdx = i;
-      push(() => setPanelIdx(nextIdx), t);
-      t += HERO_BEAT_MS;
-    }
+    // Act II: 3D IVI monolith walls camera fly-through
+    schedule(() => {
+      phaseRef.current = "walls";
+      setPhase("walls");
+    }, WALLS_START);
 
-    // Hyper-crescendo pass (rapid accelerating comic page-flip burst)
-    push(() => setIsHyper(true), t);
-    for (let i = 0; i < HYPER_BEATS_MS.length; i++) {
-      const nextIdx = (i * 2 + 1) % INTRO_PANELS.length;
-      push(() => setPanelIdx(nextIdx), t);
-      t += HYPER_BEATS_MS[i];
-    }
+    // Act III: Final giant IVI cutout pullback -> metallic lockup -> zoom-through exit
+    schedule(() => {
+      phaseRef.current = "mask";
+      setPhase("mask");
+    }, MASK_START);
+    schedule(() => {
+      phaseRef.current = "lockup";
+      setPhase("lockup");
+    }, LOCKUP_START);
+    schedule(() => {
+      phaseRef.current = "exit";
+      setPhase("exit");
+    }, EXIT_START);
+    schedule(finish, TOTAL_DURATION);
 
-    // Act II: Aggressive pullback into giant solid "IVI" letter cutout with live montage racing inside
-    push(() => setPhase("mask"), t);
-    let maskElapsed = 0;
-    let step = 0;
-    while (maskElapsed < MASK_DURATION_MS) {
-      const nextIdx = (step * 3 + 2) % INTRO_PANELS.length;
-      push(() => setPanelIdx(nextIdx), t + maskElapsed);
-      maskElapsed += MASK_FLIP_MS;
-      step++;
-    }
-    t += MASK_DURATION_MS;
+    // Smooth 60fps requestAnimationFrame loop solely for the 3D walls camera fly-through & mask montage
+    let rafId = 0;
+    let lastMaskStep = -1;
+    const start = performance.now();
 
-    // Act III: Heavy metallic slam lockup -> aggressive punch-through zoom into live storefront
-    push(() => setPhase("lockup"), t);
-    push(() => setPhase("exit"), t + LOCKUP_DURATION_MS);
-    push(finish, t + LOCKUP_DURATION_MS + EXIT_DURATION_MS);
+    const tick = (now: number) => {
+      const elapsed = now - start;
 
-    return () => timers.forEach((id) => window.clearTimeout(id));
+      if (elapsed >= WALLS_START && elapsed <= MASK_START) {
+        const w = clamp01((elapsed - WALLS_START) / WALLS_DURATION);
+        const eased = easeInOutCubic(w);
+        const cam = wallCameraRef.current;
+        const wrap = wallsWrapRef.current;
+        if (cam) {
+          const rotY = lerp(-24, 0, Math.min(1, eased * 1.15)) + Math.sin(w * Math.PI) * 6;
+          const rotX = lerp(12, -1, eased);
+          const transZ = lerp(-560, 480, eased);
+          cam.style.transform = `translate3d(0, 0, ${transZ.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        }
+        if (wrap) {
+          const fadeIn = clamp01((elapsed - WALLS_START) / 280);
+          const fadeOut = elapsed < MASK_START - 340 ? 1 : clamp01((MASK_START - elapsed) / 340);
+          wrap.style.opacity = (fadeIn * fadeOut).toFixed(3);
+        }
+      }
+
+      if (elapsed >= MASK_START && elapsed < LOCKUP_START) {
+        const step = Math.floor((elapsed - MASK_START) / MASK_FLIP_MS);
+        if (step !== lastMaskStep) {
+          lastMaskStep = step;
+          setMaskIdx((step * 3 + 1) % CHARACTERS.length);
+        }
+      }
+
+      if (elapsed < TOTAL_DURATION) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      window.cancelAnimationFrame(rafId);
+    };
   }, [open, reducedMotion, finish]);
 
-  const panel = INTRO_PANELS[panelIdx] ?? INTRO_PANELS[0];
+  const activeChar = CHARACTERS[activeIdx] ?? CHARACTERS[0];
+  const maskChar = CHARACTERS[maskIdx] ?? CHARACTERS[0];
   const isMaskOrLater = phase === "mask" || phase === "lockup" || phase === "exit";
 
   return (
@@ -302,194 +389,245 @@ export function MarvelIntro({
           transition={{ duration: phase === "exit" ? 0.55 : 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#050505] text-white select-none"
         >
-          {/* Dynamic crimson/garment cinema wash */}
+          {/* Open volumetric crimson/garment aura — ZERO flat bars or card frames behind athletes */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 transition-colors duration-200"
+            className="pointer-events-none absolute inset-0 transition-colors duration-500"
             style={{
               background: isMaskOrLater
-                ? "radial-gradient(ellipse 85% 75% at 50% 50%, #5c0c0c 0%, #1c0404 52%, #050505 100%)"
-                : `radial-gradient(ellipse 80% 70% at 50% 48%, ${panel.accent}55 0%, ${panel.bg} 55%, #050505 100%)`,
+                ? "radial-gradient(ellipse 80% 70% at 50% 50%, #5c0c0c 0%, #190303 52%, #050505 100%)"
+                : phase === "walls"
+                  ? "radial-gradient(ellipse 85% 75% at 50% 50%, #4b0909 0%, #140303 58%, #050505 100%)"
+                  : `radial-gradient(ellipse 72% 65% at 50% 55%, ${activeChar.accent}45 0%, ${activeChar.bg}d6 46%, #050505 90%)`,
             }}
           />
 
-          {/* Subtle analog halftone ink texture & heavy cinema vignette */}
-          <div aria-hidden="true" className="ivi-intro-halftone pointer-events-none absolute inset-0 opacity-40" />
+          {/* Subtle cinematic depth vignette */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_30%,rgba(0,0,0,0.88)_100%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_34%,rgba(0,0,0,0.88)_100%)]"
           />
 
-          {/* ================= ACT I: Rapid 3D Page-Flip Montage ================= */}
-          {!isMaskOrLater && (
-            <div
-              className="relative flex h-full w-full items-center justify-center"
-              style={{ perspective: "1350px" }}
+          {/* ================= ACT I: Center-Frame Avengers Assembly (All Stay In Frame!) ================= */}
+          {phase === "assemble" && (
+            <motion.div
+              dir="ltr"
+              animate={{
+                scale: squadFull ? 1.07 : 1,
+              }}
+              transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
             >
-              {/* Layered trailing comic pages for authentic flip depth */}
+              {/* Soft spotlight pool beneath the assembled center squad */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute h-[74vh] w-[min(88vw,980px)] border border-white/10 bg-black/35"
+                className="pointer-events-none absolute inset-0 opacity-65 transition-all duration-500"
                 style={{
-                  transform: `translateZ(-140px) rotate(${panel.tilt * -1.1}deg) scale(1.04)`,
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute h-[74vh] w-[min(88vw,980px)] border border-white/15 bg-black/45"
-                style={{
-                  transform: `translateZ(-70px) rotate(${panel.tilt * 0.7}deg) scale(1.015)`,
+                  background: `radial-gradient(ellipse 58% 42% at 50% 62%, ${activeChar.accent}40 0%, transparent 72%)`,
                 }}
               />
 
-              {/* Active flipping athlete + garment splash page inside an impact-shake stage */}
-              <div
-                key={`shake-${panelIdx}-${isHyper ? "h" : "s"}`}
-                className={reducedMotion ? "" : isHyper ? "ivi-intro-shake-hard" : "ivi-intro-shake"}
-                style={{ transformStyle: "preserve-3d" }}
-              >
-                <motion.div
-                  key={`${panel.id}-${isHyper ? "h" : "s"}-${panelIdx}`}
-                  initial={{
-                    opacity: 0.2,
-                    rotateY: panel.flipDir * (isHyper ? 74 : 62),
-                    rotateX: panel.flipDir * (isHyper ? -11 : -7),
-                    scale: isHyper ? 1.28 : 1.15,
-                    x: panel.flipDir * (isHyper ? 76 : 54),
-                  }}
-                  animate={{
-                    opacity: 1,
-                    rotateY: 0,
-                    rotateX: 0,
-                    scale: 1,
-                    x: 0,
-                  }}
-                  transition={{
-                    duration: isHyper ? 0.075 : 0.22,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="relative h-[74vh] max-h-[680px] w-[min(90vw,1000px)] overflow-hidden border border-white/30 shadow-[0_36px_110px_rgba(0,0,0,0.92)]"
-                  style={{
-                    background: `linear-gradient(135deg, ${panel.bg} 0%, #09090b 58%, ${panel.accent}60 100%)`,
-                    transformStyle: "preserve-3d",
-                  }}
-                >
-                  {/* Crisp high-energy ink speed-lines background */}
-                  <div
-                    aria-hidden="true"
-                    className="ivi-intro-speedlines pointer-events-none absolute inset-0 opacity-40"
-                  />
+              {CHARACTERS.map((char, i) => {
+                if (i > activeIdx) return null;
+                const slot = getFormationSlot(i, activeIdx);
 
-                  {/* Bold diagonal accent slash across the splash frame */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-16 top-0 h-full w-[54%] -skew-x-[18deg] opacity-30"
-                    style={{ backgroundColor: panel.accent }}
-                  />
-
-                {/* Real shop garment PNG towering in offset parallax behind the athlete */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-4 start-[4%] flex w-[50%] items-center justify-center opacity-35 sm:opacity-45"
-                >
-                  <img
-                    src={panel.garment}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    className="h-[88%] w-auto max-w-full object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.7)]"
-                  />
-                </div>
-
-                {/* Real animated athlete GIF wearing the shop garment bursting forward */}
-                <div className="pointer-events-none absolute inset-0 flex items-end justify-center sm:justify-end sm:pe-[8%]">
-                  <img
-                    src={panel.gif}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    style={{
-                      transform: `translateX(${panel.shiftX}px)`,
+                return (
+                  <motion.div
+                    key={char.id}
+                    initial={{
+                      opacity: 0,
+                      x: "0vw",
+                      y: "26vh",
+                      scale: 0.72,
+                      filter: "brightness(0.45) blur(0px)",
                     }}
-                    className="h-[86%] max-h-[560px] w-auto max-w-[92%] select-none object-contain object-bottom drop-shadow-[0_24px_45px_rgba(0,0,0,0.78)] sm:h-[92%]"
-                  />
-                </div>
-
-                {/* Clean editorial corner typography (zero pill clutter) */}
-                <div className="pointer-events-none absolute inset-x-6 top-6 flex items-start justify-between gap-4 sm:inset-x-8 sm:top-8">
-                  <div>
-                    <p
-                      dir="ltr"
-                      className="font-mono text-[11px] font-medium tabular-nums tracking-[0.22em] text-white/70"
-                    >
-                      {String(panelIdx + 1).padStart(2, "0")} / {String(INTRO_PANELS.length).padStart(2, "0")}
-                    </p>
-                    <p
-                      className={`mt-2 font-display text-5xl font-extrabold leading-[0.88] text-white sm:text-7xl ${
-                        isRtl ? "" : "uppercase tracking-[-0.015em]"
-                      }`}
-                      style={{ textShadow: `0 6px 24px rgba(0,0,0,0.65)` }}
-                    >
-                      {isRtl ? panel.kickerAr : panel.kickerFr}
-                    </p>
-                  </div>
-
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 h-[3px] w-12 shrink-0 sm:w-16"
-                    style={{ backgroundColor: panel.accent }}
-                  />
-                </div>
-
-                {/* Bottom garment match caption */}
-                <div className="pointer-events-none absolute inset-x-6 bottom-6 flex items-end justify-between gap-4 sm:inset-x-8 sm:bottom-8">
-                  <div>
-                    <p
-                      className={`text-[11px] font-semibold text-white/65 ${
-                        isRtl ? "" : "uppercase tracking-[0.2em]"
-                      }`}
-                    >
-                      IVI Outdoor Sports
-                    </p>
-                    <p className="mt-1 text-base font-bold text-white sm:text-xl">
-                      {isRtl ? panel.articleAr : panel.articleFr}
-                    </p>
-                  </div>
-
-                  <div
-                    dir="ltr"
-                    className="hidden items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.18em] text-white/80 sm:flex"
+                    animate={{
+                      opacity: slot.opacity,
+                      x: `${slot.xVw}vw`,
+                      y: `${slot.yVh}vh`,
+                      scale: slot.scale,
+                      filter: `brightness(${slot.brightness}) blur(${slot.blur}px)`,
+                    }}
+                    transition={{
+                      duration: 0.56,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    style={{ zIndex: slot.zIndex }}
+                    className="pointer-events-none absolute inset-x-0 bottom-[14vh] flex items-end justify-center sm:bottom-[13vh]"
                   >
-                    <span>2000 DA</span>
+                    <img
+                      src={char.gif}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="h-[46vh] max-h-[460px] w-auto max-w-[66vw] select-none object-contain object-bottom drop-shadow-[0_26px_42px_rgba(0,0,0,0.88)] sm:h-[58vh] sm:max-h-[540px] lg:h-[64vh] lg:max-h-[590px]"
+                    />
+                  </motion.div>
+                );
+              })}
+
+              {/* Clean floating unboxed name caption for the hero currently stepping into center */}
+              <motion.div
+                key={`caption-${squadFull ? "squad" : activeChar.id}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                dir={isRtl ? "rtl" : "ltr"}
+                className="pointer-events-none absolute inset-x-0 bottom-6 z-[120] flex flex-col items-center px-6 text-center sm:bottom-8"
+              >
+                <p
+                  className={`font-display text-3xl font-extrabold leading-none text-white sm:text-5xl ${
+                    isRtl ? "" : "uppercase tracking-[0.06em]"
+                  }`}
+                  style={{ textShadow: "0 4px 24px rgba(0,0,0,0.92)" }}
+                >
+                  {squadFull
+                    ? "IVI · MOSTA RUN CLUB"
+                    : isRtl
+                      ? activeChar.kickerAr
+                      : activeChar.kickerFr}
+                </p>
+                <p className="mt-1.5 text-xs font-medium text-white/75 sm:text-sm">
+                  {squadFull
+                    ? subtitleLabel
+                    : isRtl
+                      ? activeChar.articleAr
+                      : activeChar.articleFr}
+                </p>
+              </motion.div>
+            </motion.div>
+          )}
+
+          {/* ================= ACT II: 3D Extruded IVI Monolith Walls with Live Characters ================= */}
+          {phase === "walls" && (
+            <div
+              ref={wallsWrapRef}
+              dir="ltr"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              style={{ perspective: "1100px", opacity: 0 }}
+            >
+              <div
+                className="relative flex items-center justify-center scale-[0.44] sm:scale-[0.72] lg:scale-[1]"
+                style={{ width: 920, height: 380, transformStyle: "preserve-3d" }}
+              >
+                <div
+                  ref={wallCameraRef}
+                  className="relative flex h-full w-full items-center justify-between"
+                  style={{
+                    transformStyle: "preserve-3d",
+                    transform: "translate3d(0, 0, -560px) rotateX(12deg) rotateY(-24deg)",
+                  }}
+                >
+                  {/* Left 3D "I" Wall Monolith */}
+                  <div
+                    className="relative h-[340px] w-[150px]"
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    <WallFace
+                      character={CHARACTERS[0]}
+                      className="h-full w-full"
+                      style={{ transform: "translateZ(80px)" }}
+                    />
+                    <WallFace
+                      character={CHARACTERS[1]}
+                      className="h-full w-[160px]"
+                      style={{ right: -80, transform: "rotateY(90deg)" }}
+                    />
+                    <WallFace
+                      character={CHARACTERS[5]}
+                      className="h-full w-[160px]"
+                      style={{ left: -80, transform: "rotateY(-90deg)" }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-0 top-0 h-[160px] w-full border border-[#dc2626]/30 bg-gradient-to-b from-[#1f0606] to-[#08080a]"
+                      style={{ transform: "translateY(-80px) rotateX(90deg)" }}
+                    />
+                  </div>
+
+                  {/* Center 3D "V" Canyon Walls */}
+                  <div
+                    className="relative flex h-[340px] w-[390px] items-center justify-center"
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    <div
+                      className="absolute left-[18px] top-0 h-[355px] w-[158px]"
+                      style={{
+                        transformStyle: "preserve-3d",
+                        transform: "rotateZ(-17deg) translateZ(10px)",
+                      }}
+                    >
+                      <WallFace
+                        character={CHARACTERS[2]}
+                        className="h-full w-full"
+                        style={{ transform: "translateZ(75px)" }}
+                      />
+                      <WallFace
+                        character={CHARACTERS[4]}
+                        className="h-full w-[150px]"
+                        style={{ right: -75, transform: "rotateY(90deg)" }}
+                      />
+                    </div>
+
+                    <div
+                      className="absolute right-[18px] top-0 h-[355px] w-[158px]"
+                      style={{
+                        transformStyle: "preserve-3d",
+                        transform: "rotateZ(17deg) translateZ(10px)",
+                      }}
+                    >
+                      <WallFace
+                        character={CHARACTERS[3]}
+                        className="h-full w-full"
+                        style={{ transform: "translateZ(75px)" }}
+                      />
+                      <WallFace
+                        character={CHARACTERS[6]}
+                        className="h-full w-[150px]"
+                        style={{ left: -75, transform: "rotateY(-90deg)" }}
+                      />
+                    </div>
+
+                    <div
+                      aria-hidden="true"
+                      className="absolute bottom-[-6px] h-[220px] w-[2px] bg-gradient-to-t from-[#dc2626] via-[#dc2626]/60 to-transparent"
+                      style={{ transform: "translateZ(-120px)" }}
+                    />
+                  </div>
+
+                  {/* Right 3D "I" Wall Monolith */}
+                  <div
+                    className="relative h-[340px] w-[150px]"
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    <WallFace
+                      character={CHARACTERS[6]}
+                      className="h-full w-full"
+                      style={{ transform: "translateZ(80px)" }}
+                    />
+                    <WallFace
+                      character={CHARACTERS[4]}
+                      className="h-full w-[160px]"
+                      style={{ left: -80, transform: "rotateY(-90deg)" }}
+                    />
+                    <WallFace
+                      character={CHARACTERS[3]}
+                      className="h-full w-[160px]"
+                      style={{ right: -80, transform: "rotateY(90deg)" }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-0 top-0 h-[160px] w-full border border-[#dc2626]/30 bg-gradient-to-b from-[#1f0606] to-[#08080a]"
+                      style={{ transform: "translateY(-80px) rotateX(90deg)" }}
+                    />
                   </div>
                 </div>
-
-                  {/* Crisp dark cinema ink border frame */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-2 border border-white/20"
-                  />
-                </motion.div>
               </div>
-
-              {/* Impact shutter flash — subtle on hero hits, crimson/white strobe on hyper-flip crescendo */}
-              {!reducedMotion && (
-                <div
-                  key={`flash-${panelIdx}-${isHyper ? "h" : "s"}`}
-                  aria-hidden="true"
-                  className={`ivi-intro-flash pointer-events-none absolute inset-0 ${
-                    isHyper
-                      ? panelIdx % 2 === 0
-                        ? "bg-[#dc2626]/28"
-                        : "bg-white/24"
-                      : "bg-white/10"
-                  }`}
-                />
-              )}
             </div>
           )}
 
-          {/* ================= ACT II & III: Giant "IVI" Cutout Reveal & Metallic Lockup ================= */}
+          {/* ================= ACT III: Final Giant "IVI" Cutout Pullback & Metallic Lockup ================= */}
           {isMaskOrLater && (
             <motion.div
               dir="ltr"
@@ -498,22 +636,22 @@ export function MarvelIntro({
                 scale: phase === "exit" ? 1.32 : phase === "lockup" ? 1 : 1.03,
               }}
               transition={{
-                duration: phase === "mask" ? 2.15 : phase === "lockup" ? 0.35 : 0.6,
+                duration: phase === "mask" ? 1.8 : phase === "lockup" ? 0.35 : 0.6,
                 ease: phase === "lockup" ? [0.22, 1, 0.36, 1] : [0.16, 1, 0.3, 1],
               }}
               className="relative flex h-full w-full items-center justify-center"
             >
-              {/* Layer 1: Live rapidly flipping full-bleed athlete montage shining THROUGH the IVI letters */}
+              {/* Live flipping athlete montage shining THROUGH the giant IVI letters */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 overflow-hidden"
                 style={{
-                  background: `radial-gradient(circle at 50% 50%, ${panel.accent} 0%, #991b1b 48%, #220404 100%)`,
+                  background: `radial-gradient(circle at 50% 50%, ${maskChar.accent} 0%, #991b1b 48%, #220404 100%)`,
                 }}
               >
                 <div className="grid h-full w-full grid-cols-3 gap-0 opacity-95">
                   {[0, 2, 4].map((offset) => {
-                    const p = INTRO_PANELS[(panelIdx + offset) % INTRO_PANELS.length];
+                    const p = CHARACTERS[(maskIdx + offset) % CHARACTERS.length];
                     return (
                       <div
                         key={`tile-${offset}`}
@@ -525,7 +663,7 @@ export function MarvelIntro({
                           alt=""
                           referrerPolicy="no-referrer"
                           draggable={false}
-                          className="absolute h-[115%] w-auto max-w-none object-contain opacity-55"
+                          className="absolute h-[115%] w-auto max-w-none object-contain opacity-45"
                         />
                         <img
                           src={p.gif}
@@ -540,7 +678,7 @@ export function MarvelIntro({
                 </div>
               </div>
 
-              {/* Layer 2: Solid obsidian-crimson cinema matte punching out exact giant "IVI" letters */}
+              {/* Solid obsidian matte punching out crisp giant IVI letters */}
               <svg
                 viewBox="-80 -80 760 380"
                 preserveAspectRatio="xMidYMid meet"
@@ -548,7 +686,14 @@ export function MarvelIntro({
                 className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
               >
                 <defs>
-                  <mask id="ivi-marvel-cutout" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8600" height="8220">
+                  <mask
+                    id="ivi-marvel-cutout"
+                    maskUnits="userSpaceOnUse"
+                    x="-4000"
+                    y="-4000"
+                    width="8600"
+                    height="8220"
+                  >
                     <rect x="-4000" y="-4000" width="8600" height="8220" fill="#ffffff" />
                     <g fill="#000000">
                       <IviLetterPaths />
@@ -565,7 +710,6 @@ export function MarvelIntro({
                   </clipPath>
                 </defs>
 
-                {/* Masked dark surround that lets the vivid flipping montage glow ONLY inside "IVI" */}
                 <rect
                   x="-4000"
                   y="-4000"
@@ -575,7 +719,6 @@ export function MarvelIntro({
                   mask="url(#ivi-marvel-cutout)"
                 />
 
-                {/* Bold crimson edge stroke framing the cutout letters */}
                 <g
                   fill="none"
                   stroke="#dc2626"
@@ -585,7 +728,6 @@ export function MarvelIntro({
                   <IviLetterPaths />
                 </g>
 
-                {/* Act III: Solid crisp metallic white IVI fill + twin sweeping specular gleams */}
                 <g
                   fill="url(#ivi-metallic-sheen)"
                   style={{
@@ -620,7 +762,7 @@ export function MarvelIntro({
                 )}
               </svg>
 
-              {/* Horizontal crimson shockwave flare slicing behind the wordmark on lockup */}
+              {/* Horizontal crimson shockwave flare slicing behind the final wordmark */}
               {(phase === "lockup" || phase === "exit") && !reducedMotion && (
                 <div
                   aria-hidden="true"
@@ -628,7 +770,7 @@ export function MarvelIntro({
                 />
               )}
 
-              {/* Subtitle lockup sliding up crisply underneath the giant IVI wordmark */}
+              {/* Final subtitle lockup underneath the giant IVI wordmark */}
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 animate={{
@@ -652,16 +794,6 @@ export function MarvelIntro({
               </motion.div>
             </motion.div>
           )}
-
-          {/* Subtle bottom cinema progress bar */}
-          <div dir="ltr" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-white/10">
-            <div
-              className="ivi-intro-progress h-full bg-[#dc2626]"
-              style={{
-                animationDuration: reducedMotion ? "1.6s" : `${TOTAL_INTRO_MS}ms`,
-              }}
-            />
-          </div>
 
           {/* Crisp accessible Skip button */}
           <button
