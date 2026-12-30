@@ -363,23 +363,6 @@ export function ProductDetailModal({
                     </>
                   )}
                 </div>
-                {typeof item.stock === "number" && (
-                  <p
-                    className={`mt-2 text-xs font-semibold ${
-                      item.stock === 0
-                        ? "text-red-600 dark:text-red-400"
-                        : item.stock <= 5
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-emerald-600 dark:text-emerald-400"
-                    }`}
-                  >
-                    {item.stock === 0
-                      ? copy.stock.outOfStock
-                      : item.stock <= 5
-                        ? copy.stock.lowStock(item.stock)
-                        : copy.stock.inStock(item.stock)}
-                  </p>
-                )}
               </div>
 
               {/* Angle Thumbnails for ONLY This Selected Article */}
