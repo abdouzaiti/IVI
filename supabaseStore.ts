@@ -80,11 +80,17 @@ interface OrderRow {
   created_at: string;
 }
 
+function cleanEnvValue(value: string | undefined): string {
+  if (!value) return "";
+  return value.trim().replace(/^["']|["']$/g, "").trim();
+}
+
 function getSupabaseConfig(): { url: string; key: string } | null {
-  const rawUrl = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const rawUrl = cleanEnvValue(process.env.SUPABASE_URL);
+  const key = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!rawUrl || !key || !rawUrl.startsWith("https://")) return null;
-  return { url: rawUrl.replace(/\/+$/, ""), key };
+  const normalizedUrl = rawUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
+  return { url: normalizedUrl, key };
 }
 
 export function isSupabaseConfigured(): boolean {

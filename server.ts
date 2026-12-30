@@ -224,6 +224,9 @@ function readStore(): StoreData {
 }
 
 function writeStore(data: StoreData): void {
+  if (process.env.VERCEL) {
+    throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured on Vercel");
+  }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmpPath = `${STORE_PATH}.${crypto.randomBytes(6).toString("hex")}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf8");
@@ -267,9 +270,33 @@ function sanitizeText(value: unknown, maxLen: number): string {
   return value.trim().slice(0, maxLen);
 }
 
-// In-memory session tokens & simple login rate limit
-const sessions = new Map<string, SessionRecord>();
+// Stateless HMAC-SHA256 session tokens (works across all Vercel serverless instances)
+const revokedTokens = new Set<string>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function getSessionSecret(): Buffer {
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured) {
+    return crypto.createHash("sha256").update(configured).digest();
+  }
+  // Deterministic server-side fallback derived from server-only env/hashes so
+  // serverless instances validate tokens consistently even without SESSION_SECRET.
+  const material = [
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "",
+    ...ADMIN_ACCOUNTS.map((a) => a.passwordHash),
+  ].join("|");
+  return crypto.createHash("sha256").update(`ivi-session:${material}`).digest();
+}
+
+function hashToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function signSessionToken(session: SessionRecord): string {
+  const payload = Buffer.from(JSON.stringify(session), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
 
 function checkLoginRateLimit(key: string): boolean {
   const now = Date.now();
@@ -287,13 +314,38 @@ function extractSession(req: Request): SessionRecord | null {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
   const token = authHeader.slice(7).trim();
   if (!token) return null;
-  const record = sessions.get(token);
-  if (!record) return null;
-  if (Date.now() > record.expiresAt) {
-    sessions.delete(token);
+  if (revokedTokens.has(hashToken(token))) return null;
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedSig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(payload)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
-  return record;
+
+  try {
+    const record = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SessionRecord;
+    if (
+      !record ||
+      (record.username !== "abdou" && record.username !== "mohamed") ||
+      typeof record.displayName !== "string" ||
+      typeof record.expiresAt !== "number"
+    ) {
+      return null;
+    }
+    if (Date.now() > record.expiresAt) return null;
+    return record;
+  } catch {
+    return null;
+  }
 }
 
 function requireAdmin(req: Request, res: Response, next: NextFunction): void {
@@ -579,13 +631,12 @@ app.post("/api/admin/login", (req, res) => {
     return;
   }
 
-  const token = crypto.randomBytes(32).toString("hex");
   const session: SessionRecord = {
     username: account.username,
     displayName: account.displayName,
     expiresAt: Date.now() + SESSION_TTL_MS,
   };
-  sessions.set(token, session);
+  const token = signSessionToken(session);
 
   res.json({
     token,
@@ -599,7 +650,7 @@ app.post("/api/admin/login", (req, res) => {
 app.post("/api/admin/logout", (req, res) => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
-    sessions.delete(authHeader.slice(7).trim());
+    revokedTokens.add(hashToken(authHeader.slice(7).trim()));
   }
   res.json({ ok: true });
 });
@@ -989,7 +1040,12 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error("Failed to start server:", err);
-  process.exit(1);
-});
+export { app };
+export default app;
+
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  });
+}
