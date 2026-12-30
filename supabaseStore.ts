@@ -166,6 +166,27 @@ export class SupabaseSchemaMissingError extends Error {
   }
 }
 
+export class SupabaseRlsError extends Error {
+  constructor(tableName: string) {
+    super(`Row-level security blocked access to '${tableName}'`);
+    this.name = "SupabaseRlsError";
+  }
+}
+
+function isAnonSupabaseKey(key: string): boolean {
+  if (key.startsWith("sb_publishable_")) return true;
+  const parts = key.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
+      role?: string;
+    };
+    return payload.role === "anon";
+  } catch {
+    return false;
+  }
+}
+
 async function sbFetch<T>(
   tablePath: string,
   options: {
@@ -179,12 +200,19 @@ async function sbFetch<T>(
   if (!cfg) {
     throw new Error("Supabase is not configured");
   }
+  if (isAnonSupabaseKey(cfg.key)) {
+    throw new SupabaseRlsError(tablePath);
+  }
   const url = `${cfg.url}/rest/v1/${tablePath}${options.query ? `?${options.query}` : ""}`;
+  const isLegacyJwt = cfg.key.split(".").length === 3;
   const headers: Record<string, string> = {
     apikey: cfg.key,
-    Authorization: `Bearer ${cfg.key}`,
     "Content-Type": "application/json",
   };
+  // Modern sb_secret_ keys are NOT JWTs and must only be sent in the apikey header.
+  if (isLegacyJwt) {
+    headers.Authorization = `Bearer ${cfg.key}`;
+  }
   if (options.prefer) {
     headers.Prefer = options.prefer;
   }
@@ -202,6 +230,12 @@ async function sbFetch<T>(
       (detail.includes("PGRST205") || detail.includes("42P01") || detail.includes("Could not find the table"))
     ) {
       throw new SupabaseSchemaMissingError(tablePath);
+    }
+    if (
+      (res.status === 401 || res.status === 403) &&
+      (detail.includes("42501") || detail.toLowerCase().includes("row-level security"))
+    ) {
+      throw new SupabaseRlsError(tablePath);
     }
     console.error(`Supabase request failed (${res.status}) on ${tablePath}:`, detail.slice(0, 240));
     throw new Error("Database request failed");

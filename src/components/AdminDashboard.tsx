@@ -116,6 +116,8 @@ export function AdminLoginModal({ open, locale, onClose, onSuccess }: AdminLogin
 
   const t = SITE_COPY[locale].admin;
   const isRtl = locale === "ar";
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
   React.useEffect(() => {
     if (!open) return;
@@ -124,14 +126,14 @@ export function AdminLoginModal({ open, locale, onClose, onSuccess }: AdminLogin
     setShowPassword(false);
     const focusTimer = window.setTimeout(() => passwordInputRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -392,6 +394,15 @@ export function AdminDashboard({
     [session.token],
   );
 
+  const onCloseRef = React.useRef(onClose);
+  const onLogoutRef = React.useRef(onLogout);
+  const onCatalogSyncRef = React.useRef(onCatalogSync);
+  const loadErrorTextRef = React.useRef(t.loadError);
+  onCloseRef.current = onClose;
+  onLogoutRef.current = onLogout;
+  onCatalogSyncRef.current = onCatalogSync;
+  loadErrorTextRef.current = t.loadError;
+
   const fetchDashboard = React.useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -401,11 +412,11 @@ export function AdminDashboard({
         cache: "no-store",
       });
       if (res.status === 401) {
-        onLogout();
+        onLogoutRef.current();
         return;
       }
       if (!res.ok) {
-        setLoadError(t.loadError);
+        setLoadError(loadErrorTextRef.current);
         return;
       }
       const data = (await res.json()) as {
@@ -418,13 +429,13 @@ export function AdminDashboard({
       setDrafts(Object.fromEntries(data.products.map((p) => [p.id, toDraft(p)])));
       setOrders(data.orders);
       setSummary(data.summary);
-      onCatalogSync(data.catalog);
+      onCatalogSyncRef.current(data.catalog);
     } catch {
-      setLoadError(t.loadError);
+      setLoadError(loadErrorTextRef.current);
     } finally {
       setLoading(false);
     }
-  }, [session.token, onLogout, onCatalogSync, t.loadError]);
+  }, [session.token]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -432,14 +443,14 @@ export function AdminDashboard({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, fetchDashboard, onClose]);
+  }, [open, fetchDashboard]);
 
   const updateDraft = (id: string, patch: Partial<ProductDraft>) => {
     setDrafts((prev) => ({

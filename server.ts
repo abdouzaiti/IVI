@@ -4,6 +4,7 @@ import path from "node:path";
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import {
+  SupabaseRlsError,
   SupabaseSchemaMissingError,
   isSupabaseConfigured,
   sbCompareAndSwapStock,
@@ -21,29 +22,43 @@ import {
   type StoredProduct,
 } from "./supabaseStore.ts";
 
-let supabaseMissingUntil = 0;
-let supabaseWarnedOnce = false;
+let supabaseFallbackUntil = 0;
+let supabaseFallbackReason: "schema" | "rls" | null = null;
 
 function shouldUseSupabase(): boolean {
   if (!isSupabaseConfigured()) return false;
-  return Date.now() >= supabaseMissingUntil;
+  return Date.now() >= supabaseFallbackUntil;
 }
 
-function handleSupabaseSchemaMissing(): void {
-  supabaseMissingUntil = Date.now() + 30_000;
-  if (!supabaseWarnedOnce) {
-    supabaseWarnedOnce = true;
-    console.warn(
-      "Supabase tables (public.ivi_products, public.ivi_orders) are not created yet. Run supabase/schema.sql in your Supabase SQL Editor — using local store until they are available.",
-    );
+function handleSupabaseFallbackError(err: unknown): boolean {
+  if (err instanceof SupabaseSchemaMissingError) {
+    supabaseFallbackUntil = Date.now() + 30_000;
+    if (supabaseFallbackReason !== "schema") {
+      supabaseFallbackReason = "schema";
+      console.warn(
+        "Supabase tables (public.ivi_products, public.ivi_orders) are not created yet. Run supabase/schema.sql in your Supabase SQL Editor — using local store until they are available.",
+      );
+    }
+    return true;
   }
+  if (err instanceof SupabaseRlsError) {
+    supabaseFallbackUntil = Date.now() + 30_000;
+    if (supabaseFallbackReason !== "rls") {
+      supabaseFallbackReason = "rls";
+      console.warn(
+        "Supabase blocked access because SUPABASE_SERVICE_ROLE_KEY appears to be an anon/publishable key instead of the service_role secret key. Update SUPABASE_SERVICE_ROLE_KEY in Secrets (do not disable RLS) — using local store until updated.",
+      );
+    }
+    return true;
+  }
+  return false;
 }
 
 function markSupabaseHealthy(): void {
-  if (supabaseWarnedOnce) {
-    supabaseWarnedOnce = false;
-    supabaseMissingUntil = 0;
-    console.log("Supabase tables detected — live Supabase sync is now active.");
+  if (supabaseFallbackReason !== null) {
+    supabaseFallbackReason = null;
+    supabaseFallbackUntil = 0;
+    console.log("Supabase connected with valid service_role access — live Supabase sync is now active.");
   }
 }
 
@@ -336,8 +351,7 @@ app.get("/api/catalog", async (_req, res) => {
         products = await sbListProducts(INITIAL_PRODUCTS);
         markSupabaseHealthy();
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
+        if (handleSupabaseFallbackError(sbErr)) {
           products = readStore().products;
         } else {
           throw sbErr;
@@ -390,8 +404,7 @@ app.post("/api/orders", async (req, res) => {
         products = await sbListProducts(INITIAL_PRODUCTS);
         markSupabaseHealthy();
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
+        if (handleSupabaseFallbackError(sbErr)) {
           useSupabase = false;
           store = readStore();
           products = store.products;
@@ -604,8 +617,7 @@ app.get("/api/admin/dashboard", requireAdmin, async (_req, res) => {
         markSupabaseHealthy();
         data = { products, orders };
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
+        if (handleSupabaseFallbackError(sbErr)) {
           data = readStore();
         } else {
           throw sbErr;
@@ -715,9 +727,7 @@ app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
         });
         return;
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
-        } else {
+        if (!handleSupabaseFallbackError(sbErr)) {
           throw sbErr;
         }
       }
@@ -771,8 +781,7 @@ app.patch("/api/admin/orders/:id", requireAdmin, async (req, res) => {
         order = await sbGetOrderById(id);
         markSupabaseHealthy();
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
+        if (handleSupabaseFallbackError(sbErr)) {
           schemaMissing = true;
         } else {
           throw sbErr;
@@ -936,9 +945,7 @@ app.delete("/api/admin/orders/:id", requireAdmin, async (req, res) => {
         res.json({ ok: true, summary: buildAdminSummary({ products, orders }) });
         return;
       } catch (sbErr) {
-        if (sbErr instanceof SupabaseSchemaMissingError) {
-          handleSupabaseSchemaMissing();
-        } else {
+        if (!handleSupabaseFallbackError(sbErr)) {
           throw sbErr;
         }
       }

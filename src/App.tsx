@@ -119,6 +119,19 @@ export default function App() {
     setCatalogMap(Object.fromEntries(products.map((p) => [p.id, p])));
   }, []);
 
+  const handleCloseAdminLogin = React.useCallback(() => {
+    setAdminLoginOpen(false);
+  }, []);
+
+  const handleCloseAdminDashboard = React.useCallback(() => {
+    setAdminDashboardOpen(false);
+  }, []);
+
+  const handleLogoutAdmin = React.useCallback(() => {
+    setAdminSession(null);
+    setAdminDashboardOpen(false);
+  }, []);
+
   const fetchCatalog = React.useCallback(async () => {
     try {
       const res = await fetch("/api/catalog", { cache: "no-store" });
@@ -829,7 +842,7 @@ export default function App() {
       <AdminLoginModal
         open={adminLoginOpen}
         locale={locale}
-        onClose={() => setAdminLoginOpen(false)}
+        onClose={handleCloseAdminLogin}
         onSuccess={(session) => {
           setAdminSession(session);
           setAdminLoginOpen(false);
@@ -842,11 +855,8 @@ export default function App() {
           open={adminDashboardOpen}
           locale={locale}
           session={adminSession}
-          onClose={() => setAdminDashboardOpen(false)}
-          onLogout={() => {
-            setAdminSession(null);
-            setAdminDashboardOpen(false);
-          }}
+          onClose={handleCloseAdminDashboard}
+          onLogout={handleLogoutAdmin}
           onCatalogSync={applyCatalog}
         />
       )}
