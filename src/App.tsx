@@ -9,6 +9,12 @@ import { TiltStage } from "./components/TiltCard";
 import { ProductDetailModal } from "./components/ProductDetailModal";
 import { MountainHiker } from "./components/MountainHiker";
 import { MarvelIntro } from "./components/MarvelIntro";
+import {
+  AdminDashboard,
+  AdminLoginModal,
+  type AdminSession,
+  type PublicCatalogItem,
+} from "./components/AdminDashboard";
 import { GARMENT_COLLECTION, type CatalogGarment } from "./data/garments";
 import { SITE_COPY, formatLocalizedPrice, type Locale } from "./data/i18n";
 
@@ -59,6 +65,11 @@ export default function App() {
   const [logoError, setLogoError] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const [showIntro, setShowIntro] = React.useState(true);
+  const [catalogMap, setCatalogMap] = React.useState<Record<string, PublicCatalogItem>>({});
+  const [adminLoginOpen, setAdminLoginOpen] = React.useState(false);
+  const [adminDashboardOpen, setAdminDashboardOpen] = React.useState(false);
+  // Session token kept strictly in React memory (never persisted to localStorage/sessionStorage)
+  const [adminSession, setAdminSession] = React.useState<AdminSession | null>(null);
 
   const copy = SITE_COPY[locale];
   const isRtl = locale === "ar";
@@ -104,21 +115,67 @@ export default function App() {
     );
   }, []);
 
+  const applyCatalog = React.useCallback((products: PublicCatalogItem[]) => {
+    setCatalogMap(Object.fromEntries(products.map((p) => [p.id, p])));
+  }, []);
+
+  const fetchCatalog = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/catalog", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { products?: PublicCatalogItem[] };
+      if (Array.isArray(data.products)) {
+        applyCatalog(data.products);
+      }
+    } catch {
+      // Fall back gracefully to static initial garments when offline
+    }
+  }, [applyCatalog]);
+
+  React.useEffect(() => {
+    void fetchCatalog();
+    const onFocus = () => {
+      void fetchCatalog();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [fetchCatalog]);
+
   const localizedGarments = React.useMemo(
     () =>
       GARMENT_COLLECTION.map((item) => {
         const tr = copy.garments[item.id];
-        if (!tr) return item;
+        const live = catalogMap[item.id];
+        const effectivePrice = live ? live.finalPrice : item.price;
+        const baseSellingPrice = live ? live.sellingPrice : item.price;
+        const discountPercent = live ? live.discountPercent : 0;
+        const stock = live ? live.quantity : undefined;
+        const inStock = live ? live.inStock : true;
         return {
           ...item,
-          name: tr.name,
-          description: tr.description,
-          fabricOrigin: tr.fabricOrigin,
-          details: tr.details,
-          tag: formatLocalizedPrice(item.price, item.currency ?? "DA", locale),
+          name: tr?.name ?? item.name,
+          description: tr?.description ?? item.description,
+          fabricOrigin: tr?.fabricOrigin ?? item.fabricOrigin,
+          details: tr?.details ?? item.details,
+          price: effectivePrice,
+          sellingPrice: baseSellingPrice,
+          discountPercent,
+          stock,
+          inStock,
+          tag: formatLocalizedPrice(effectivePrice, item.currency ?? "DA", locale),
         };
       }),
-    [copy, locale],
+    [copy, locale, catalogMap],
+  );
+
+  // Keep existing bag line items synced with live prices, discounts, and stock
+  const syncedBag = React.useMemo(
+    () =>
+      bag.map((entry) => {
+        const latest = localizedGarments.find((g) => g.id === entry.garment.id);
+        return latest ? { ...entry, garment: latest } : entry;
+      }),
+    [bag, localizedGarments],
   );
 
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
@@ -140,8 +197,15 @@ export default function App() {
   );
 
   const addToBag = (garment: CatalogGarment) => {
+    if (garment.stock === 0) return;
     const size = selectedSizes[garment.id] ?? "M";
     setBag((prev) => {
+      const totalInBag = prev
+        .filter((i) => i.garment.id === garment.id)
+        .reduce((sum, i) => sum + i.quantity, 0);
+      if (typeof garment.stock === "number" && totalInBag >= garment.stock) {
+        return prev;
+      }
       const existing = prev.find((i) => i.garment.id === garment.id && i.size === size);
       if (existing) {
         return prev.map((i) =>
@@ -159,15 +223,22 @@ export default function App() {
   };
 
   const updateQty = (id: string, size: string, delta: number) => {
-    setBag((prev) =>
-      prev
+    const liveStock = catalogMap[id]?.quantity;
+    setBag((prev) => {
+      if (delta > 0 && typeof liveStock === "number") {
+        const totalInBag = prev
+          .filter((item) => item.garment.id === id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        if (totalInBag + delta > liveStock) return prev;
+      }
+      return prev
         .map((item) =>
           item.garment.id === id && item.size === size
             ? { ...item, quantity: item.quantity + delta }
             : item,
         )
-        .filter((item) => item.quantity > 0),
-    );
+        .filter((item) => item.quantity > 0);
+    });
   };
 
   const removeFromBag = (id: string, size: string) => {
@@ -492,10 +563,25 @@ export default function App() {
 
                     <div
                       dir="ltr"
-                      className="pointer-events-none absolute start-4 top-4 z-20 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
+                      className="pointer-events-none absolute start-4 top-4 z-20 flex items-center gap-2 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
                     >
-                      {String(idx + 1).padStart(2, "0")} / {String(filteredGarments.length).padStart(2, "0")}
+                      <span>
+                        {String(idx + 1).padStart(2, "0")} / {String(filteredGarments.length).padStart(2, "0")}
+                      </span>
+                      {(item.discountPercent ?? 0) > 0 && item.stock !== 0 && (
+                        <span className="bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                          -{item.discountPercent}%
+                        </span>
+                      )}
                     </div>
+
+                    {item.stock === 0 && (
+                      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/55 backdrop-blur-[1px]">
+                        <span className="bg-foreground px-4 py-1.5 text-xs font-bold text-background ltr:uppercase ltr:tracking-[0.12em]">
+                          {copy.stock.outOfStock}
+                        </span>
+                      </div>
+                    )}
 
                     <button
                       type="button"
@@ -557,15 +643,24 @@ export default function App() {
                           {item.name}
                         </button>
                       </h3>
-                      <span
-                        dir="ltr"
-                        className="font-mono text-[15px] font-semibold tabular-nums text-foreground shrink-0 whitespace-nowrap"
-                      >
-                        {formatLocalizedPrice(item.price, item.currency ?? "DA", locale)}
-                      </span>
+                      <div dir="ltr" className="flex flex-col items-end shrink-0 whitespace-nowrap">
+                        <span className="font-mono text-[15px] font-semibold tabular-nums text-foreground">
+                          {formatLocalizedPrice(item.price, item.currency ?? "DA", locale)}
+                        </span>
+                        {(item.discountPercent ?? 0) > 0 &&
+                          typeof item.sellingPrice === "number" && (
+                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground line-through">
+                              {formatLocalizedPrice(
+                                item.sellingPrice,
+                                item.currency ?? "DA",
+                                locale,
+                              )}
+                            </span>
+                          )}
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
                       <span
                         aria-hidden="true"
                         className="size-3 shrink-0 border border-foreground/20"
@@ -574,6 +669,22 @@ export default function App() {
                       <span>{copy.categories[item.category]}</span>
                       <span aria-hidden="true">·</span>
                       <span>{item.fabricOrigin}</span>
+                      {typeof item.stock === "number" && item.stock > 0 && item.stock <= 5 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                            {copy.stock.lowStock(item.stock)}
+                          </span>
+                        </>
+                      )}
+                      {item.stock === 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+                            {copy.stock.soldOutShort}
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground line-clamp-2">
@@ -608,12 +719,21 @@ export default function App() {
 
                       <button
                         type="button"
+                        disabled={item.stock === 0}
                         onClick={() => addToBag(item)}
-                        className={`inline-flex h-11 w-full items-center justify-center rounded-full bg-foreground px-6 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap cursor-pointer ${
+                        className={`inline-flex h-11 w-full items-center justify-center rounded-full px-6 text-xs font-semibold transition-opacity whitespace-nowrap ${
                           isRtl ? "" : "uppercase tracking-[0.06em]"
+                        } ${
+                          item.stock === 0
+                            ? "bg-muted text-muted-foreground cursor-not-allowed"
+                            : "bg-foreground text-background hover:opacity-85 cursor-pointer"
                         }`}
                       >
-                        {isAdded ? copy.addedToBag : copy.addToBag}
+                        {item.stock === 0
+                          ? copy.stock.outOfStock
+                          : isAdded
+                            ? copy.addedToBag
+                            : copy.addToBag}
                       </button>
                     </div>
                   </div>
@@ -626,7 +746,12 @@ export default function App() {
 
       {/* Bold Monochrome Flagship Footer with sweeping mountain wave emerging above */}
       <footer id="club" className="relative mt-28 overflow-x-clip bg-[#111111] text-white sm:mt-32 lg:mt-40 dark:bg-[#050505]">
-        <MountainHiker />
+        <MountainHiker
+          onSecretTrigger={() => {
+            if (adminSession) setAdminDashboardOpen(true);
+            else setAdminLoginOpen(true);
+          }}
+        />
         <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col justify-between gap-4 px-6 py-6 text-xs text-white/70 sm:flex-row sm:items-center sm:py-7 lg:px-10">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center font-display text-lg font-extrabold text-white">
@@ -682,11 +807,12 @@ export default function App() {
       <BagDrawer
         open={bagOpen}
         locale={locale}
-        items={bag}
+        items={syncedBag}
         onClose={() => setBagOpen(false)}
         onUpdateQty={updateQty}
         onRemove={removeFromBag}
         onClear={() => setBag([])}
+        onCatalogSync={applyCatalog}
       />
 
       <ProductDetailModal
@@ -699,6 +825,31 @@ export default function App() {
         onAddToBag={addToBag}
         onClose={() => setActiveProductId(null)}
       />
+
+      <AdminLoginModal
+        open={adminLoginOpen}
+        locale={locale}
+        onClose={() => setAdminLoginOpen(false)}
+        onSuccess={(session) => {
+          setAdminSession(session);
+          setAdminLoginOpen(false);
+          setAdminDashboardOpen(true);
+        }}
+      />
+
+      {adminSession && (
+        <AdminDashboard
+          open={adminDashboardOpen}
+          locale={locale}
+          session={adminSession}
+          onClose={() => setAdminDashboardOpen(false)}
+          onLogout={() => {
+            setAdminSession(null);
+            setAdminDashboardOpen(false);
+          }}
+          onCatalogSync={applyCatalog}
+        />
+      )}
     </div>
     </MotionConfig>
   );

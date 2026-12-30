@@ -85,7 +85,7 @@ export function ProductDetailModal({
   }, [item, onClose, views.length]);
 
   const handleAdd = () => {
-    if (!item) return;
+    if (!item || item.stock === 0) return;
     onAddToBag(item);
     setAddedFlash(true);
     window.setTimeout(() => setAddedFlash(false), 1200);
@@ -348,9 +348,38 @@ export function ProductDetailModal({
                 <p className="mt-1 text-sm text-muted-foreground">
                   {copy.categories[item.category]} · {item.fabricOrigin}
                 </p>
-                <p dir="ltr" className="mt-3 font-mono text-lg font-bold tabular-nums text-foreground">
-                  {formatLocalizedPrice(item.price, item.currency ?? "DA", locale)}
-                </p>
+                <div className="mt-3 flex flex-wrap items-baseline gap-2.5" dir="ltr">
+                  <p className="font-mono text-lg font-bold tabular-nums text-foreground">
+                    {formatLocalizedPrice(item.price, item.currency ?? "DA", locale)}
+                  </p>
+                  {(item.discountPercent ?? 0) > 0 && typeof item.sellingPrice === "number" && (
+                    <>
+                      <span className="font-mono text-sm tabular-nums text-muted-foreground line-through">
+                        {formatLocalizedPrice(item.sellingPrice, item.currency ?? "DA", locale)}
+                      </span>
+                      <span className="bg-red-600 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                        -{item.discountPercent}%
+                      </span>
+                    </>
+                  )}
+                </div>
+                {typeof item.stock === "number" && (
+                  <p
+                    className={`mt-2 text-xs font-semibold ${
+                      item.stock === 0
+                        ? "text-red-600 dark:text-red-400"
+                        : item.stock <= 5
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {item.stock === 0
+                      ? copy.stock.outOfStock
+                      : item.stock <= 5
+                        ? copy.stock.lowStock(item.stock)
+                        : copy.stock.inStock(item.stock)}
+                  </p>
+                )}
               </div>
 
               {/* Angle Thumbnails for ONLY This Selected Article */}
@@ -460,11 +489,18 @@ export function ProductDetailModal({
               <div className="flex flex-col gap-3">
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={item.stock === 0 ? undefined : { scale: 0.97 }}
+                  disabled={item.stock === 0}
                   onClick={handleAdd}
-                  className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-opacity hover:opacity-90 cursor-pointer"
+                  className={`inline-flex h-13 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-opacity ${
+                    item.stock === 0
+                      ? "bg-muted text-muted-foreground cursor-not-allowed"
+                      : "bg-foreground text-background hover:opacity-90 cursor-pointer"
+                  }`}
                 >
-                  {addedFlash ? (
+                  {item.stock === 0 ? (
+                    <span>{copy.stock.outOfStock}</span>
+                  ) : addedFlash ? (
                     <>
                       <Check className="size-4" />
                       <span>{copy.addedToBag}</span>

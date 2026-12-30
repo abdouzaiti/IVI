@@ -107,8 +107,85 @@ export interface SiteCopy {
     total: string;
     namePlaceholder: string;
     emailPlaceholder: string;
+    phonePlaceholder: string;
     cityPlaceholder: string;
     submitPrefix: string;
+    submitting: string;
+    stockLimitError: (name: string, available: number) => string;
+    checkoutError: string;
+    discountLabel: string;
+  };
+  stock: {
+    outOfStock: string;
+    lowStock: (count: number) => string;
+    inStock: (count: number) => string;
+    soldOutShort: string;
+  };
+  admin: {
+    loginTitle: string;
+    loginSub: string;
+    selectProfile: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    submitLogin: string;
+    loggingIn: string;
+    wrongPassword: string;
+    tooManyAttempts: string;
+    loginError: string;
+    cancel: string;
+    title: string;
+    subtitle: string;
+    connectedAs: string;
+    synced: string;
+    refresh: string;
+    logout: string;
+    close: string;
+    tabProducts: string;
+    tabOrders: string;
+    kpiRevenue: string;
+    kpiProfit: string;
+    kpiOrders: string;
+    kpiOrdersPending: (n: number) => string;
+    kpiStock: string;
+    kpiStockAlerts: (out: number, low: number) => string;
+    buyingPrice: string;
+    sellingPrice: string;
+    discountPercent: string;
+    finalPrice: string;
+    marginUnit: string;
+    quantity: string;
+    basePrice: string;
+    reductionApplied: string;
+    noReduction: string;
+    stockAlertOut: string;
+    stockAlertLow: string;
+    stockHealthy: string;
+    save: string;
+    saving: string;
+    saved: string;
+    saveError: string;
+    noOrders: string;
+    noOrdersSub: string;
+    orderRef: string;
+    customer: string;
+    items: string;
+    total: string;
+    profit: string;
+    status: string;
+    statusPending: string;
+    statusConfirmed: string;
+    statusShipped: string;
+    statusDelivered: string;
+    statusCancelled: string;
+    deleteOrder: string;
+    confirmDelete: string;
+    cancelAction: string;
+    stockRestoreError: string;
+    shippingLabel: string;
+    freeLabel: string;
+    pcsUnit: string;
+    loadError: string;
+    updatedBy: string;
   };
   garments: Record<string, LocalizedGarmentText>;
 }
@@ -224,8 +301,88 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       total: "Total",
       namePlaceholder: "Nom complet",
       emailPlaceholder: "E-mail",
+      phonePlaceholder: "Téléphone (optionnel)",
       cityPlaceholder: "Wilaya / Ville",
       submitPrefix: "Valider la commande",
+      submitting: "Enregistrement…",
+      stockLimitError: (name, available) =>
+        available <= 0
+          ? `« ${name} » est en rupture de stock. Retirez-le du panier pour continuer.`
+          : `Stock insuffisant pour « ${name} » (${available} disponible${available > 1 ? "s" : ""}).`,
+      checkoutError: "Impossible d’enregistrer la commande. Vérifiez vos informations et réessayez.",
+      discountLabel: "Réduction",
+    },
+    stock: {
+      outOfStock: "Rupture de stock",
+      lowStock: (count) => `Plus que ${count} en stock`,
+      inStock: (count) => `${count} en stock`,
+      soldOutShort: "Épuisé",
+    },
+    admin: {
+      loginTitle: "Accès Administrateur",
+      loginSub: "Choisissez votre profil et saisissez le mot de passe.",
+      selectProfile: "Profil administrateur",
+      passwordLabel: "Mot de passe",
+      passwordPlaceholder: "Entrez le mot de passe",
+      submitLogin: "Ouvrir le tableau de bord",
+      loggingIn: "Vérification…",
+      wrongPassword: "Mot de passe incorrect.",
+      tooManyAttempts: "Trop de tentatives. Patientez une minute.",
+      loginError: "Connexion impossible. Réessayez.",
+      cancel: "Fermer",
+      title: "Admin IVI",
+      subtitle: "Gestion du stock, des prix, des réductions et des commandes",
+      connectedAs: "Connecté :",
+      synced: "Synchronisé en direct avec la boutique",
+      refresh: "Actualiser",
+      logout: "Déconnexion",
+      close: "Fermer",
+      tabProducts: "Articles & Stock",
+      tabOrders: "Commandes",
+      kpiRevenue: "Chiffre d’affaires",
+      kpiProfit: "Bénéfice net estimé",
+      kpiOrders: "Commandes reçues",
+      kpiOrdersPending: (n) => `${n} en attente`,
+      kpiStock: "Unités en stock",
+      kpiStockAlerts: (out, low) => `${out} épuisé · ${low} faible`,
+      buyingPrice: "Prix d’achat (DA)",
+      sellingPrice: "Prix de vente (DA)",
+      discountPercent: "Réduction (%)",
+      finalPrice: "Prix affiché boutique",
+      marginUnit: "Marge / pièce",
+      quantity: "Quantité",
+      basePrice: "Prix de base",
+      reductionApplied: "Réduction active",
+      noReduction: "Aucune réduction",
+      stockAlertOut: "Rupture",
+      stockAlertLow: "Stock bas",
+      stockHealthy: "En stock",
+      save: "Enregistrer",
+      saving: "Sauvegarde…",
+      saved: "Enregistré",
+      saveError: "Erreur lors de la sauvegarde.",
+      noOrders: "Aucune commande reçue",
+      noOrdersSub: "Les nouvelles commandes validées depuis la boutique apparaîtront ici automatiquement.",
+      orderRef: "Réf",
+      customer: "Client",
+      items: "Articles",
+      total: "Total",
+      profit: "Bénéfice",
+      status: "Statut",
+      statusPending: "En attente",
+      statusConfirmed: "Confirmée",
+      statusShipped: "Expédiée",
+      statusDelivered: "Livrée",
+      statusCancelled: "Annulée",
+      deleteOrder: "Supprimer",
+      confirmDelete: "Confirmer",
+      cancelAction: "Annuler",
+      stockRestoreError: "Stock insuffisant pour réouvrir cette commande annulée.",
+      shippingLabel: "Livraison",
+      freeLabel: "Offerte",
+      pcsUnit: "pcs",
+      loadError: "Impossible de charger les données admin.",
+      updatedBy: "Modifié par",
     },
     garments: {
       "mosta-run-club-tee-white": {
@@ -411,8 +568,88 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       total: "المجموع الكلي",
       namePlaceholder: "الاسم الكامل",
       emailPlaceholder: "البريد الإلكتروني",
+      phonePlaceholder: "رقم الهاتف (اختياري)",
       cityPlaceholder: "الولاية / المدينة",
       submitPrefix: "تأكيد الطلب",
+      submitting: "جاري التسجيل…",
+      stockLimitError: (name, available) =>
+        available <= 0
+          ? `نفذ المخزون لـ « ${name} ». يرجى حذفه من السلة للمتابعة.`
+          : `الكمية غير متوفرة لـ « ${name} » (المتبقي: ${available}).`,
+      checkoutError: "تعذر تسجيل الطلب. تحقق من البيانات وحاول مرة أخرى.",
+      discountLabel: "تخفيض",
+    },
+    stock: {
+      outOfStock: "نفذ المخزون",
+      lowStock: (count) => `بقي ${count} فقط في المخزون`,
+      inStock: (count) => `متوفر (${count})`,
+      soldOutShort: "نفذ",
+    },
+    admin: {
+      loginTitle: "دخول الإدارة",
+      loginSub: "اختر الحساب وأدخل كلمة المرور للمتابعة.",
+      selectProfile: "حساب المشرف",
+      passwordLabel: "كلمة المرور",
+      passwordPlaceholder: "أدخل كلمة المرور",
+      submitLogin: "دخول لوحة التحكم",
+      loggingIn: "جاري التحقق…",
+      wrongPassword: "كلمة المرور غير صحيحة.",
+      tooManyAttempts: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً.",
+      loginError: "تعذر تسجيل الدخول. حاول مرة أخرى.",
+      cancel: "إغلاق",
+      title: "إدارة IVI",
+      subtitle: "إدارة المخزون، الأسعار، التخفيضات والطلبات المستلمة",
+      connectedAs: "الحساب:",
+      synced: "متزامن مباشرة مع المتجر",
+      refresh: "تحديث",
+      logout: "خروج",
+      close: "إغلاق",
+      tabProducts: "المنتجات والمخزون",
+      tabOrders: "الطلبات",
+      kpiRevenue: "رقم الأعمال",
+      kpiProfit: "صافي الربح المقدر",
+      kpiOrders: "الطلبات المستلمة",
+      kpiOrdersPending: (n) => `${n} قيد الانتظار`,
+      kpiStock: "القطع المتوفرة",
+      kpiStockAlerts: (out, low) => `${out} نفذ · ${low} منخفض`,
+      buyingPrice: "سعر الشراء (دج)",
+      sellingPrice: "سعر البيع (دج)",
+      discountPercent: "التخفيض (%)",
+      finalPrice: "السعر في المتجر",
+      marginUnit: "الربح / قطعة",
+      quantity: "الكمية",
+      basePrice: "السعر الأصلي",
+      reductionApplied: "تخفيض مفعل",
+      noReduction: "بدون تخفيض",
+      stockAlertOut: "نفذ",
+      stockAlertLow: "مخزون منخفض",
+      stockHealthy: "متوفر",
+      save: "حفظ",
+      saving: "جاري الحفظ…",
+      saved: "تم الحفظ",
+      saveError: "حدث خطأ أثناء الحفظ.",
+      noOrders: "لا توجد طلبات مستلمة بعد",
+      noOrdersSub: "الطلبات المؤكدة من المتجر ستظهر هنا تلقائياً.",
+      orderRef: "المرجع",
+      customer: "الزبون",
+      items: "المنتجات",
+      total: "المجموع",
+      profit: "الربح",
+      status: "الحالة",
+      statusPending: "قيد الانتظار",
+      statusConfirmed: "مؤكد",
+      statusShipped: "تم الشحن",
+      statusDelivered: "تم التسليم",
+      statusCancelled: "ملغى",
+      deleteOrder: "حذف",
+      confirmDelete: "تأكيد",
+      cancelAction: "إلغاء",
+      stockRestoreError: "المخزون غير كافٍ لإعادة فتح هذا الطلب الملغى.",
+      shippingLabel: "التوصيل",
+      freeLabel: "مجاني",
+      pcsUnit: "قطع",
+      loadError: "تعذر تحميل بيانات لوحة التحكم.",
+      updatedBy: "آخر تعديل بواسطة",
     },
     garments: {
       "mosta-run-club-tee-white": {

@@ -2,6 +2,7 @@ import * as React from "react";
 import { Minus, Plus, Trash2, X, Check } from "lucide-react";
 import type { CatalogGarment } from "../data/garments";
 import { SITE_COPY, formatLocalizedPrice, type Locale } from "../data/i18n";
+import type { PublicCatalogItem } from "./AdminDashboard";
 
 export interface BagItem {
   garment: CatalogGarment;
@@ -17,6 +18,7 @@ interface BagDrawerProps {
   onUpdateQty: (id: string, size: string, delta: number) => void;
   onRemove: (id: string, size: string) => void;
   onClear: () => void;
+  onCatalogSync?: (catalog: PublicCatalogItem[]) => void;
 }
 
 export function BagDrawer({
@@ -27,11 +29,15 @@ export function BagDrawer({
   onUpdateQty,
   onRemove,
   onClear,
+  onCatalogSync,
 }: BagDrawerProps) {
   const [customerName, setCustomerName] = React.useState("");
   const [customerEmail, setCustomerEmail] = React.useState("");
+  const [customerPhone, setCustomerPhone] = React.useState("");
   const [shippingCity, setShippingCity] = React.useState("");
   const [orderRef, setOrderRef] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [checkoutError, setCheckoutError] = React.useState<string | null>(null);
   const closeBtnRef = React.useRef<HTMLButtonElement>(null);
 
   const copy = SITE_COPY[locale];
@@ -75,12 +81,62 @@ export function BagDrawer({
     usdShipping === 0 && daShipping === 0 ? t.shippingFree : formatCombined(usdShipping, daShipping);
   const totalText = formatCombined(usdTotal, daTotal);
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (items.length === 0) return;
-    const code = `IVI-${Math.floor(1040 + Math.random() * 8900)}`;
-    setOrderRef(code);
-    onClear();
+    if (items.length === 0 || submitting) return;
+    setSubmitting(true);
+    setCheckoutError(null);
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingCity,
+          items: items.map((entry) => ({
+            id: entry.garment.id,
+            size: entry.size,
+            quantity: entry.quantity,
+          })),
+        }),
+      });
+
+      const data = (await res.json().catch(() => null)) as
+        | {
+            orderRef?: string;
+            products?: PublicCatalogItem[];
+            error?: string;
+            productId?: string;
+            productName?: string;
+            available?: number;
+          }
+        | null;
+
+      if (res.status === 409 && data?.error === "INSUFFICIENT_STOCK") {
+        const localizedName =
+          (data.productId && copy.garments[data.productId]?.name) || data.productName || "";
+        setCheckoutError(t.stockLimitError(localizedName, data.available ?? 0));
+        return;
+      }
+
+      if (!res.ok || !data?.orderRef) {
+        setCheckoutError(t.checkoutError);
+        return;
+      }
+
+      if (Array.isArray(data.products) && onCatalogSync) {
+        onCatalogSync(data.products);
+      }
+      setOrderRef(data.orderRef);
+      onClear();
+    } catch {
+      setCheckoutError(t.checkoutError);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -185,27 +241,48 @@ export function BagDrawer({
                           <button
                             type="button"
                             aria-label={`${t.incQtyAria} ${name}`}
+                            disabled={
+                              typeof entry.garment.stock === "number" &&
+                              items
+                                .filter((it) => it.garment.id === entry.garment.id)
+                                .reduce((s, it) => s + it.quantity, 0) >= entry.garment.stock
+                            }
                             onClick={() => onUpdateQty(entry.garment.id, entry.size, 1)}
-                            className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                            className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <Plus className="size-3" />
                           </button>
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-3 shrink-0">
-                      <span dir="ltr" className="font-mono text-sm tabular-nums whitespace-nowrap">
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <span dir="ltr" className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">
                         {formatLocalizedPrice(
                           entry.garment.price * entry.quantity,
                           entry.garment.currency ?? "DA",
                           locale,
                         )}
                       </span>
+                      {(entry.garment.discountPercent ?? 0) > 0 &&
+                        typeof entry.garment.sellingPrice === "number" && (
+                          <div dir="ltr" className="flex items-center gap-1.5 text-[11px]">
+                            <span className="font-mono tabular-nums text-muted-foreground line-through">
+                              {formatLocalizedPrice(
+                                entry.garment.sellingPrice * entry.quantity,
+                                entry.garment.currency ?? "DA",
+                                locale,
+                              )}
+                            </span>
+                            <span className="font-mono font-bold text-red-600 dark:text-red-400">
+                              -{entry.garment.discountPercent}%
+                            </span>
+                          </div>
+                        )}
                       <button
                         type="button"
                         aria-label={`${t.removeAria} ${name}`}
                         onClick={() => onRemove(entry.garment.id, entry.size)}
-                        className="text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                        className="mt-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -252,20 +329,43 @@ export function BagDrawer({
                 className="border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
               />
               <input
+                type="tel"
+                placeholder={t.phonePlaceholder}
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                className="border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+              />
+              <input
                 type="text"
                 required
                 placeholder={t.cityPlaceholder}
                 value={shippingCity}
                 onChange={(e) => setShippingCity(e.target.value)}
-                className="border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+                className="col-span-2 border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
               />
             </div>
 
+            {checkoutError && (
+              <p
+                role="alert"
+                className="mt-3 border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300"
+              >
+                {checkoutError}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="mt-4 w-full rounded-full bg-foreground px-6 py-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-85 whitespace-nowrap cursor-pointer"
+              disabled={submitting}
+              className="mt-4 w-full rounded-full bg-foreground px-6 py-3.5 text-xs font-semibold text-background transition-opacity hover:opacity-85 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              {t.submitPrefix} — <span dir="ltr">{totalText}</span>
+              {submitting ? (
+                t.submitting
+              ) : (
+                <>
+                  {t.submitPrefix} — <span dir="ltr">{totalText}</span>
+                </>
+              )}
             </button>
           </form>
         )}

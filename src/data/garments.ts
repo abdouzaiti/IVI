@@ -7,6 +7,11 @@ export interface CatalogGarment extends RailGarment {
   color: string;
   trim: string;
   price: number;
+  sellingPrice?: number;
+  discountPercent?: number;
+  buyingPrice?: number;
+  stock?: number;
+  inStock?: boolean;
   currency?: CurrencyCode;
   category: "Run Tees" | "Outerwear";
   fabricOrigin: string;

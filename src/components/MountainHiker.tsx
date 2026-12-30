@@ -1,3 +1,9 @@
+import * as React from "react";
+
+interface MountainHikerProps {
+  onSecretTrigger?: () => void;
+}
+
 /**
  * Seamless alpine wave-mountain emerging directly upward from the top edge of
  * the compact dark footer#club band. Starts flat at the exact footer color
@@ -5,7 +11,22 @@
  * snowy summit, where the girl hiker ascends the left slope and the IVI rope
  * climber braces against the steep right cliff face on an anchored orange rope.
  */
-export function MountainHiker() {
+export function MountainHiker({ onSecretTrigger }: MountainHikerProps) {
+  const clicksRef = React.useRef<number[]>([]);
+
+  const handleFlagClick = () => {
+    if (!onSecretTrigger) return;
+    const now = Date.now();
+    const recent = clicksRef.current.filter((t) => now - t <= 1600);
+    recent.push(now);
+    if (recent.length >= 4) {
+      clicksRef.current = [];
+      onSecretTrigger();
+    } else {
+      clicksRef.current = recent;
+    }
+  };
+
   return (
     <div
       dir="ltr"
@@ -174,6 +195,18 @@ export function MountainHiker() {
           />
           <path d="M 1206,11 L 1228,18 L 1206,25 Z" fill="#84cc16" />
         </svg>
+
+        {/* Discreet hit target locked over the green summit flag (4 quick clicks opens admin plaque) */}
+        {onSecretTrigger && (
+          <button
+            type="button"
+            onClick={handleFlagClick}
+            aria-label="Summit flag"
+            tabIndex={-1}
+            className="pointer-events-auto absolute z-30 h-[36px] w-[38px] cursor-default bg-transparent focus:outline-none"
+            style={{ left: "83.3%", top: "3.2%" }}
+          />
+        )}
 
         {/* Girl hiker locked pixel-accurately onto the sweeping left wave slope */}
         <div
