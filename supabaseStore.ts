@@ -2,6 +2,7 @@
 // Uses SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY strictly from process.env.
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+export type DeliveryType = "home" | "office";
 
 export interface StoredProduct {
   id: string;
@@ -35,7 +36,10 @@ export interface StoredOrder {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  shippingWilaya: string;
+  shippingCommune: string;
   shippingCity: string;
+  deliveryType: DeliveryType;
   items: StoredOrderItem[];
   subtotal: number;
   shipping: number;
@@ -70,7 +74,10 @@ interface OrderRow {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
+  shipping_wilaya?: string;
+  shipping_commune?: string;
   shipping_city: string;
+  delivery_type?: string;
   items: StoredOrderItem[];
   subtotal: number;
   shipping: number;
@@ -134,9 +141,12 @@ function rowToOrder(row: OrderRow): StoredOrder {
     id: row.id,
     ref: row.ref,
     customerName: row.customer_name,
-    customerEmail: row.customer_email,
+    customerEmail: row.customer_email ?? "",
     customerPhone: row.customer_phone ?? "",
-    shippingCity: row.shipping_city,
+    shippingWilaya: row.shipping_wilaya ?? "",
+    shippingCommune: row.shipping_commune ?? "",
+    shippingCity: row.shipping_city ?? "",
+    deliveryType: row.delivery_type === "office" ? "office" : "home",
     items: Array.isArray(row.items) ? row.items : [],
     subtotal: Number(row.subtotal),
     shipping: Number(row.shipping),
@@ -154,7 +164,10 @@ function orderToRow(o: StoredOrder): OrderRow {
     customer_name: o.customerName,
     customer_email: o.customerEmail,
     customer_phone: o.customerPhone,
+    shipping_wilaya: o.shippingWilaya,
+    shipping_commune: o.shippingCommune,
     shipping_city: o.shippingCity,
+    delivery_type: o.deliveryType === "office" ? "office" : "home",
     items: o.items,
     subtotal: Math.round(o.subtotal),
     shipping: Math.round(o.shipping),

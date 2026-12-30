@@ -66,7 +66,10 @@ export interface AdminOrder {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  shippingWilaya?: string;
+  shippingCommune?: string;
   shippingCity: string;
+  deliveryType?: "home" | "office";
   items: AdminOrderItem[];
   subtotal: number;
   shipping: number;
@@ -1145,6 +1148,11 @@ export function AdminDashboard({
                                           ? t.statusDelivered
                                           : t.statusCancelled}
                                 </span>
+                                <span className="border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                                  {order.deliveryType === "office"
+                                    ? t.deliveryOffice
+                                    : t.deliveryHome}
+                                </span>
                                 <span className="text-xs text-muted-foreground">
                                   {formatDate(order.createdAt)}
                                 </span>
@@ -1153,13 +1161,19 @@ export function AdminDashboard({
                                 {order.customerName}
                                 <span className="mx-2 text-muted-foreground font-normal">·</span>
                                 <span className="font-normal text-muted-foreground">
-                                  {order.shippingCity}
+                                  {order.shippingWilaya && order.shippingCommune
+                                    ? `${order.shippingWilaya} — ${order.shippingCommune}`
+                                    : order.shippingCity}
                                 </span>
                               </p>
                               <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                                <span dir="ltr">{order.customerEmail}</span>
                                 {order.customerPhone && (
-                                  <span dir="ltr">{order.customerPhone}</span>
+                                  <span dir="ltr" className="font-mono font-medium text-foreground">
+                                    {order.customerPhone}
+                                  </span>
+                                )}
+                                {order.customerEmail && (
+                                  <span dir="ltr">{order.customerEmail}</span>
                                 )}
                               </p>
                             </div>
@@ -1273,9 +1287,11 @@ export function AdminDashboard({
                             <div className="flex flex-wrap items-center gap-6 border-t border-border pt-3 lg:shrink-0 lg:flex-col lg:items-end lg:gap-1 lg:border-t-0 lg:pt-0 text-xs">
                               <span className="text-muted-foreground">
                                 {t.shippingLabel}:{" "}
-                                <span className="font-mono font-semibold text-foreground">
+                                <span className="font-semibold text-foreground">
                                   {order.shipping === 0
-                                    ? t.freeLabel
+                                    ? order.deliveryType === "office"
+                                      ? t.deliveryOffice
+                                      : t.deliveryHome
                                     : formatLocalizedPrice(order.shipping, "DA", locale)}
                                 </span>
                               </span>
@@ -1284,6 +1300,11 @@ export function AdminDashboard({
                                 <span dir="ltr" className="font-mono tabular-nums">
                                   {formatLocalizedPrice(order.total, "DA", locale)}
                                 </span>
+                                {order.shipping === 0 && (
+                                  <span className="ms-1 text-[11px] font-semibold text-muted-foreground">
+                                    {t.plusDelivery}
+                                  </span>
+                                )}
                               </span>
                               <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                 {t.profit}:{" "}

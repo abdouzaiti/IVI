@@ -404,11 +404,7 @@ export default function App() {
               {bagCount > 0 && (
                 <span
                   dir="ltr"
-                  className={`absolute -end-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold tabular-nums transition-colors duration-300 ${
-                    scrolled
-                      ? "bg-foreground text-background"
-                      : "bg-white text-[#111111]"
-                  }`}
+                  className="ivi-bag-badge absolute -end-1 -top-1 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold tabular-nums text-white shadow-sm ring-2 ring-background/40"
                 >
                   {bagCount}
                 </span>

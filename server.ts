@@ -412,17 +412,27 @@ app.post("/api/orders", async (req, res) => {
   }
 
   const customerName = sanitizeText(body.customerName, 120);
-  const customerEmail = sanitizeText(body.customerEmail, 160);
   const customerPhone = sanitizeText(body.customerPhone, 40);
-  const shippingCity = sanitizeText(body.shippingCity, 120);
+  const shippingWilaya = sanitizeText(body.shippingWilaya, 120);
+  const shippingCommune = sanitizeText(body.shippingCommune, 120);
+  const customerEmail = sanitizeText(body.customerEmail, 160);
+  const rawCity = sanitizeText(body.shippingCity, 160);
+  const shippingCity =
+    shippingWilaya && shippingCommune
+      ? `${shippingWilaya} — ${shippingCommune}`
+      : rawCity || shippingWilaya;
+  const rawDeliveryType = sanitizeText(body.deliveryType, 20);
+  const deliveryType: "home" | "office" | null =
+    rawDeliveryType === "home" || rawDeliveryType === "office" ? rawDeliveryType : null;
   const rawItems = Array.isArray(body.items) ? body.items : [];
 
-  if (!customerName || !customerEmail || !shippingCity) {
+  if (!customerName || !customerPhone || !shippingWilaya || !shippingCommune || !deliveryType) {
     res.status(400).json({ error: "Missing required customer details" });
     return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-    res.status(400).json({ error: "Invalid email address" });
+  const phoneDigits = customerPhone.replace(/\D/g, "");
+  if (phoneDigits.length < 8 || phoneDigits.length > 15) {
+    res.status(400).json({ error: "Invalid phone number" });
     return;
   }
   if (rawItems.length === 0 || rawItems.length > 30) {
@@ -503,8 +513,8 @@ app.post("/api/orders", async (req, res) => {
     }
 
     const subtotal = orderItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const shipping = subtotal >= SHIPPING_FREE_THRESHOLD || subtotal === 0 ? 0 : SHIPPING_FLAT_FEE;
-    const total = subtotal + shipping;
+    const shipping = 0;
+    const total = subtotal;
     const profit = orderItems.reduce(
       (sum, item) => sum + (item.unitPrice - item.buyingPrice) * item.quantity,
       0,
@@ -518,7 +528,10 @@ app.post("/api/orders", async (req, res) => {
       customerName,
       customerEmail,
       customerPhone,
+      shippingWilaya,
+      shippingCommune,
       shippingCity,
+      deliveryType,
       items: orderItems,
       subtotal,
       shipping,

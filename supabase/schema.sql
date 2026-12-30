@@ -1,6 +1,7 @@
--- IVI Outdoor Sports — Supabase PostgreSQL Schema
--- Paste and run this once in your Supabase SQL Editor.
--- Both tables enable Row Level Security (RLS) with no public anon policies so
+-- IVI Outdoor Sports — Supabase PostgreSQL Schema (Updated with Wilaya & Baladia)
+-- Paste and run this in your Supabase SQL Editor. Safe to run on an existing database
+-- (existing orders and products are preserved).
+-- Both tables keep Row Level Security (RLS) enabled with no public anon policies so
 -- buying prices, margins, and customer orders stay accessible only through the
 -- server using SUPABASE_SERVICE_ROLE_KEY.
 
@@ -22,9 +23,12 @@ create table if not exists public.ivi_orders (
   id uuid primary key,
   ref text not null unique,
   customer_name text not null,
-  customer_email text not null,
+  customer_email text not null default '',
   customer_phone text not null default '',
-  shipping_city text not null,
+  shipping_wilaya text not null default '',
+  shipping_commune text not null default '',
+  shipping_city text not null default '',
+  delivery_type text not null default 'home' check (delivery_type in ('home', 'office')),
   items jsonb not null default '[]'::jsonb,
   subtotal integer not null default 0 check (subtotal >= 0),
   shipping integer not null default 0 check (shipping >= 0),
@@ -33,6 +37,30 @@ create table if not exists public.ivi_orders (
   status text not null default 'pending' check (status in ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled')),
   created_at timestamptz not null default now()
 );
+
+-- Safe migration for existing databases created before wilaya, baladia & delivery_type columns were added
+alter table public.ivi_orders
+  add column if not exists shipping_wilaya text not null default '',
+  add column if not exists shipping_commune text not null default '',
+  add column if not exists delivery_type text not null default 'home';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'ivi_orders_delivery_type_check'
+      and conrelid = 'public.ivi_orders'::regclass
+  ) then
+    alter table public.ivi_orders
+      add constraint ivi_orders_delivery_type_check
+      check (delivery_type in ('home', 'office'));
+  end if;
+end $$;
+
+alter table public.ivi_orders
+  alter column customer_email set default '',
+  alter column shipping_city set default '';
 
 create index if not exists ivi_orders_created_at_idx on public.ivi_orders (created_at desc);
 
@@ -50,5 +78,5 @@ values
   ('mosta-run-club-windbreaker-lime', 'Mosta Run Club Running Shell — Volt', 'Outerwear', '/jacketfront.png', 1350, 2000, 0, 6, 'DA', 'system')
 on conflict (id) do nothing;
 
--- Force PostgREST to pick up the new tables immediately.
+-- Force PostgREST to reload the updated schema immediately.
 notify pgrst, 'reload schema';

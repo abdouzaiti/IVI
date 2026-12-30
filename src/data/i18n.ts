@@ -114,6 +114,36 @@ export interface SiteCopy {
     stockLimitError: (name: string, available: number) => string;
     checkoutError: string;
     discountLabel: string;
+    sectionEyebrow: string;
+    backToShop: string;
+    itemsHeading: string;
+    deliveryHeading: string;
+    deliverySubtitle: string;
+    summaryHeading: string;
+    fullNameLabel: string;
+    phoneLabel: string;
+    wilayaLabel: string;
+    wilayaPlaceholder: string;
+    communeLabel: string;
+    communePlaceholder: string;
+    selectWilayaFirst: string;
+    freeShippingHint: string;
+    freeShippingUnlocked: string;
+    phoneError: string;
+    locationError: string;
+    orderCountLabel: (count: number) => string;
+    codNote: string;
+    confirmedPhoneLabel: string;
+    confirmedLocationLabel: string;
+    confirmedNameLabel: string;
+    deliveryTypeLabel: string;
+    deliveryHome: string;
+    deliveryHomeSub: string;
+    deliveryOffice: string;
+    deliveryOfficeSub: string;
+    plusDeliverySuffix: string;
+    shippingOnDeliveryNote: string;
+    confirmedDeliveryTypeLabel: string;
   };
   stock: {
     outOfStock: string;
@@ -186,6 +216,9 @@ export interface SiteCopy {
     pcsUnit: string;
     loadError: string;
     updatedBy: string;
+    deliveryHome: string;
+    deliveryOffice: string;
+    plusDelivery: string;
   };
   garments: Record<string, LocalizedGarmentText>;
 }
@@ -272,7 +305,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       chestCol: "Poitrine",
       lengthCol: "Longueur",
       deliveryTitle: "Livraison rapide & Retrait club",
-      deliverySub: "Livraison offerte dès 6 000 DA · Échange sous 14 jours",
+      deliverySub: "Livraison à domicile ou au bureau · Échange sous 14 jours",
       promoNote: "Prix unique édition Run Club — 2000 DA.",
       specsTitle: "Détails techniques",
     },
@@ -301,7 +334,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       total: "Total",
       namePlaceholder: "Nom complet",
       emailPlaceholder: "E-mail",
-      phonePlaceholder: "Téléphone (optionnel)",
+      phonePlaceholder: "05XX XX XX XX",
       cityPlaceholder: "Wilaya / Ville",
       submitPrefix: "Valider la commande",
       submitting: "Enregistrement…",
@@ -311,6 +344,36 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
           : `Stock insuffisant pour « ${name} » (${available} disponible${available > 1 ? "s" : ""}).`,
       checkoutError: "Impossible d’enregistrer la commande. Vérifiez vos informations et réessayez.",
       discountLabel: "Réduction",
+      sectionEyebrow: "Commande · IVI Outdoor Sports",
+      backToShop: "Continuer vos achats",
+      itemsHeading: "Votre sélection",
+      deliveryHeading: "Informations de livraison",
+      deliverySubtitle: "Sélectionnez votre wilaya et votre baladia dans la liste.",
+      summaryHeading: "Récapitulatif",
+      fullNameLabel: "Nom complet",
+      phoneLabel: "Téléphone",
+      wilayaLabel: "Wilaya",
+      wilayaPlaceholder: "Choisissez votre wilaya",
+      communeLabel: "Baladia / Commune",
+      communePlaceholder: "Choisissez votre baladia",
+      selectWilayaFirst: "Sélectionnez d’abord une wilaya",
+      freeShippingHint: "Livraison offerte dès 6 000 DA d’achat.",
+      freeShippingUnlocked: "Vous bénéficiez de la livraison offerte.",
+      phoneError: "Veuillez saisir un numéro de téléphone valide (8 à 15 chiffres).",
+      locationError: "Veuillez sélectionner votre wilaya et votre baladia.",
+      orderCountLabel: (count) => `${count} article${count > 1 ? "s" : ""}`,
+      codNote: "Paiement à la livraison · Échange sous 14 jours",
+      confirmedPhoneLabel: "Téléphone",
+      confirmedLocationLabel: "Livraison",
+      confirmedNameLabel: "Client",
+      deliveryTypeLabel: "Mode de livraison",
+      deliveryHome: "À domicile",
+      deliveryHomeSub: "Livré chez vous",
+      deliveryOffice: "Au bureau",
+      deliveryOfficeSub: "Stop desk / Agence",
+      plusDeliverySuffix: "+ la livraison",
+      shippingOnDeliveryNote: "Calculée selon la wilaya et le mode choisi.",
+      confirmedDeliveryTypeLabel: "Mode",
     },
     stock: {
       outOfStock: "Rupture de stock",
@@ -383,6 +446,9 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       pcsUnit: "pcs",
       loadError: "Impossible de charger les données admin.",
       updatedBy: "Modifié par",
+      deliveryHome: "À domicile",
+      deliveryOffice: "Au bureau",
+      plusDelivery: "+ la livraison",
     },
     garments: {
       "mosta-run-club-tee-white": {
@@ -540,7 +606,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       chestCol: "الصدر",
       lengthCol: "الطول",
       deliveryTitle: "توصيل سريع واستلام من النادي",
-      deliverySub: "توصيل مجاني ابتداءً من 6000 دج · استبدال خلال 14 يوماً",
+      deliverySub: "توصيل إلى المنزل أو المكتب · استبدال خلال 14 يوماً",
       promoNote: "سعر موحد لإصدار نادي الجري — 2000 دج.",
       specsTitle: "التفاصيل التقنية",
     },
@@ -568,7 +634,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       total: "المجموع الكلي",
       namePlaceholder: "الاسم الكامل",
       emailPlaceholder: "البريد الإلكتروني",
-      phonePlaceholder: "رقم الهاتف (اختياري)",
+      phonePlaceholder: "05XX XX XX XX",
       cityPlaceholder: "الولاية / المدينة",
       submitPrefix: "تأكيد الطلب",
       submitting: "جاري التسجيل…",
@@ -578,6 +644,36 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
           : `الكمية غير متوفرة لـ « ${name} » (المتبقي: ${available}).`,
       checkoutError: "تعذر تسجيل الطلب. تحقق من البيانات وحاول مرة أخرى.",
       discountLabel: "تخفيض",
+      sectionEyebrow: "الطلب · IVI للرياضات الخارجية",
+      backToShop: "متابعة التسوق",
+      itemsHeading: "المنتجات المختارة",
+      deliveryHeading: "معلومات التوصيل",
+      deliverySubtitle: "اختر ولايتك وبلديتك من القائمة.",
+      summaryHeading: "ملخص الطلب",
+      fullNameLabel: "الاسم الكامل",
+      phoneLabel: "رقم الهاتف",
+      wilayaLabel: "الولاية",
+      wilayaPlaceholder: "اختر ولايتك",
+      communeLabel: "البلدية",
+      communePlaceholder: "اختر بلديتك",
+      selectWilayaFirst: "اختر الولاية أولاً",
+      freeShippingHint: "توصيل مجاني ابتداءً من 6000 دج.",
+      freeShippingUnlocked: "أنت مؤهل للتوصيل المجاني.",
+      phoneError: "يرجى إدخال رقم هاتف صحيح (من 8 إلى 15 رقماً).",
+      locationError: "يرجى اختيار الولاية والبلدية.",
+      orderCountLabel: (count) => `${count} ${count > 1 ? "قطع" : "قطعة"}`,
+      codNote: "الدفع عند الاستلام · استبدال خلال 14 يوماً",
+      confirmedPhoneLabel: "الهاتف",
+      confirmedLocationLabel: "التوصيل إلى",
+      confirmedNameLabel: "الزبون",
+      deliveryTypeLabel: "طريقة التوصيل",
+      deliveryHome: "إلى المنزل",
+      deliveryHomeSub: "توصيل حتى باب المنزل",
+      deliveryOffice: "إلى المكتب",
+      deliveryOfficeSub: "استلام من المكتب / الوكالة",
+      plusDeliverySuffix: "+ التوصيل",
+      shippingOnDeliveryNote: "يتم تحديد سعر التوصيل حسب الولاية والطريقة المختارة.",
+      confirmedDeliveryTypeLabel: "الطريقة",
     },
     stock: {
       outOfStock: "نفذ المخزون",
@@ -650,6 +746,9 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       pcsUnit: "قطع",
       loadError: "تعذر تحميل بيانات لوحة التحكم.",
       updatedBy: "آخر تعديل بواسطة",
+      deliveryHome: "إلى المنزل",
+      deliveryOffice: "إلى المكتب",
+      plusDelivery: "+ التوصيل",
     },
     garments: {
       "mosta-run-club-tee-white": {
