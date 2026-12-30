@@ -71,7 +71,6 @@ interface SessionRecord {
 interface AdminAccount {
   username: "abdou" | "mohamed";
   displayName: string;
-  envVar: "ADMIN_ABDOU_PASSWORD" | "ADMIN_MOHAMED_PASSWORD";
   passwordHash: string;
 }
 
@@ -92,19 +91,16 @@ const SHIPPING_FREE_THRESHOLD = 6000;
 const SHIPPING_FLAT_FEE = 500;
 
 // Admin accounts use salted scrypt hashes (never plaintext passwords in source).
-// Optional process.env overrides allow rotating passwords in Secrets anytime.
 const ADMIN_ACCOUNTS: AdminAccount[] = [
   {
     username: "abdou",
     displayName: "Abdou",
-    envVar: "ADMIN_ABDOU_PASSWORD",
     passwordHash:
       "6a6092d85cdb5bbcfaac3e08734014ff:9645dc2fb4617477ebf4fbb27341b6da90812c1b90de07aad99fb85679a0bc60624e7bce78bfad963058e14a44dc686dfdb192d8c0504269cbb6b166437ca1cf",
   },
   {
     username: "mohamed",
     displayName: "Mohamed",
-    envVar: "ADMIN_MOHAMED_PASSWORD",
     passwordHash:
       "0c5337dd5ba015c4b9ed0499355ab3ad:75081b9dd9fdcc9e09f63639da90d6a38ed72d3fbb93360f21c0211102c378682fdbaa978fa94217e2eed6925e645b406229413616a036965dacefcd0f5f835a",
   },
@@ -250,13 +246,6 @@ function verifyPassword(account: AdminAccount, candidate: string): boolean {
     return false;
   }
 
-  const envOverride = process.env[account.envVar];
-  if (typeof envOverride === "string" && envOverride.trim().length > 0) {
-    const a = crypto.createHash("sha256").update(candidate).digest();
-    const b = crypto.createHash("sha256").update(envOverride).digest();
-    return crypto.timingSafeEqual(a, b);
-  }
-
   const parts = account.passwordHash.split(":");
   if (parts.length !== 2) return false;
   const [salt, storedHex] = parts;
@@ -275,12 +264,6 @@ const revokedTokens = new Set<string>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getSessionSecret(): Buffer {
-  const configured = process.env.SESSION_SECRET?.trim();
-  if (configured) {
-    return crypto.createHash("sha256").update(configured).digest();
-  }
-  // Deterministic server-side fallback derived from server-only env/hashes so
-  // serverless instances validate tokens consistently even without SESSION_SECRET.
   const material = [
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "",
     ...ADMIN_ACCOUNTS.map((a) => a.passwordHash),
