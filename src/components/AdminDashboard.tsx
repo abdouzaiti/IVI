@@ -660,7 +660,7 @@ export function AdminDashboard({
           className="fixed inset-0 z-[65] flex flex-col bg-background text-foreground"
         >
           {/* Sticky Header Bar */}
-          <header className="shrink-0 border-b border-border bg-background/95 backdrop-blur-md">
+          <header className="shrink-0 border-b border-border bg-white dark:bg-background">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-10">
               <div className="flex items-center gap-4">
                 <div className="flex size-10 shrink-0 items-center justify-center bg-foreground text-background font-display text-base font-black">
@@ -690,7 +690,7 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => void fetchDashboard()}
                   disabled={loading}
-                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-white px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground disabled:opacity-50 dark:bg-background cursor-pointer"
                 >
                   <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
                   <span className="hidden sm:inline">{t.refresh}</span>
@@ -698,7 +698,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => void handleLogoutClick()}
-                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 border border-border bg-white px-3 text-xs font-semibold text-foreground transition-colors hover:border-red-500 hover:text-red-600 dark:bg-background dark:hover:text-red-400 cursor-pointer"
                 >
                   <LogOut className="size-3.5" />
                   <span className="hidden sm:inline">{t.logout}</span>
@@ -716,7 +716,7 @@ export function AdminDashboard({
           </header>
 
           {/* Main Scrollable Body */}
-          <div className="flex-1 overflow-y-auto bg-surface/40">
+          <div className="flex-1 overflow-y-auto bg-white dark:bg-background">
             <div className="mx-auto max-w-[1440px] space-y-6 px-5 py-6 lg:px-10 lg:py-8">
               {loadError && (
                 <div
@@ -841,7 +841,7 @@ export function AdminDashboard({
 
               {/* PRODUCTS TAB */}
               {tab === "products" && (
-                <div className="space-y-3">
+                <div className="divide-y divide-border border-b border-border bg-white dark:bg-background">
                   {products.map((product) => {
                     const localized = copy.garments[product.id];
                     const name = localized?.name ?? product.name;
@@ -864,14 +864,12 @@ export function AdminDashboard({
                     return (
                       <article
                         key={product.id}
-                        className={`border bg-background p-4 transition-colors sm:p-5 ${
-                          isDirty ? "border-foreground" : "border-border"
-                        }`}
+                        className="bg-transparent py-5 transition-colors"
                       >
-                        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+                        <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[270px_minmax(0,1fr)_280px] xl:items-start xl:gap-6">
                           {/* Article identity */}
-                          <div className="flex items-center gap-4 xl:w-[270px] xl:shrink-0">
-                            <div className="flex size-16 shrink-0 items-center justify-center bg-surface p-1.5">
+                          <div className="flex items-center gap-4 xl:pt-[18px]">
+                            <div className="flex size-16 shrink-0 items-center justify-center bg-transparent p-1">
                               <img
                                 src={product.image}
                                 alt={name}
@@ -886,15 +884,15 @@ export function AdminDashboard({
                               </p>
                               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                                 {product.quantity <= 0 ? (
-                                  <span className="border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400">
+                                  <span className="border border-red-500/40 px-1.5 py-0.5 text-red-600 dark:text-red-400">
                                     {t.stockAlertOut}
                                   </span>
                                 ) : product.quantity <= 3 ? (
-                                  <span className="border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-300">
+                                  <span className="border border-amber-500/40 px-1.5 py-0.5 text-amber-700 dark:text-amber-300">
                                     {t.stockAlertLow} ({product.quantity})
                                   </span>
                                 ) : (
-                                  <span className="border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">
+                                  <span className="border border-emerald-500/40 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">
                                     {t.stockHealthy} ({product.quantity})
                                   </span>
                                 )}
@@ -907,10 +905,10 @@ export function AdminDashboard({
                             </div>
                           </div>
 
-                          {/* 4 separate editable fields: Buying Price, Selling Price, Discount %, Quantity */}
-                          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <div>
-                              <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
+                          {/* 4 separate editable fields aligned on a single exact horizontal line */}
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="flex flex-col">
+                              <label className="mb-1.5 flex h-6 items-end whitespace-nowrap text-[11px] font-semibold text-muted-foreground">
                                 {t.buyingPrice}
                               </label>
                               <input
@@ -922,12 +920,12 @@ export function AdminDashboard({
                                 onChange={(e) =>
                                   updateDraft(product.id, { buyingPrice: e.target.value })
                                 }
-                                className="h-10 w-full border border-border bg-surface/50 px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:bg-background focus:outline-none"
+                                className="h-10 w-full border border-border bg-white px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:outline-none dark:bg-background"
                               />
                             </div>
 
-                            <div>
-                              <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
+                            <div className="flex flex-col">
+                              <label className="mb-1.5 flex h-6 items-end whitespace-nowrap text-[11px] font-semibold text-muted-foreground">
                                 {t.sellingPrice}
                               </label>
                               <input
@@ -939,34 +937,14 @@ export function AdminDashboard({
                                 onChange={(e) =>
                                   updateDraft(product.id, { sellingPrice: e.target.value })
                                 }
-                                className="h-10 w-full border border-border bg-surface/50 px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:bg-background focus:outline-none"
+                                className="h-10 w-full border border-border bg-white px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:outline-none dark:bg-background"
                               />
                             </div>
 
-                            <div>
-                              <div className="mb-1 flex items-center justify-between gap-2">
-                                <label className="text-[11px] font-semibold text-muted-foreground">
-                                  {t.discountPercent}
-                                </label>
-                                <div className="flex items-center gap-1">
-                                  {DISCOUNT_PRESETS.map((pct) => (
-                                    <button
-                                      key={pct}
-                                      type="button"
-                                      onClick={() =>
-                                        updateDraft(product.id, { discountPercent: String(pct) })
-                                      }
-                                      className={`px-1.5 py-0.5 font-mono text-[10px] font-bold transition-colors cursor-pointer ${
-                                        Math.round(discountVal) === pct
-                                          ? "bg-foreground text-background"
-                                          : "bg-surface text-muted-foreground hover:text-foreground"
-                                      }`}
-                                    >
-                                      {pct === 0 ? "0%" : `-${pct}%`}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
+                            <div className="flex flex-col">
+                              <label className="mb-1.5 flex h-6 items-end whitespace-nowrap text-[11px] font-semibold text-muted-foreground">
+                                {t.discountPercent}
+                              </label>
                               <input
                                 dir="ltr"
                                 type="number"
@@ -977,15 +955,33 @@ export function AdminDashboard({
                                 onChange={(e) =>
                                   updateDraft(product.id, { discountPercent: e.target.value })
                                 }
-                                className="h-10 w-full border border-border bg-surface/50 px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:bg-background focus:outline-none"
+                                className="h-10 w-full border border-border bg-white px-3 font-mono text-sm font-semibold tabular-nums text-foreground focus:border-foreground focus:outline-none dark:bg-background"
                               />
+                              <div className="mt-1.5 flex items-center gap-1">
+                                {DISCOUNT_PRESETS.map((pct) => (
+                                  <button
+                                    key={pct}
+                                    type="button"
+                                    onClick={() =>
+                                      updateDraft(product.id, { discountPercent: String(pct) })
+                                    }
+                                    className={`px-1.5 py-0.5 font-mono text-[10px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                                      Math.round(discountVal) === pct
+                                        ? "bg-foreground text-background"
+                                        : "border border-border bg-transparent text-muted-foreground hover:border-foreground hover:text-foreground"
+                                    }`}
+                                  >
+                                    {pct === 0 ? "0%" : `-${pct}%`}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
 
-                            <div>
-                              <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
+                            <div className="flex flex-col">
+                              <label className="mb-1.5 flex h-6 items-end whitespace-nowrap text-[11px] font-semibold text-muted-foreground">
                                 {t.quantity}
                               </label>
-                              <div className="flex h-10 items-stretch border border-border bg-surface/50">
+                              <div className="flex h-10 items-stretch border border-border bg-white dark:bg-background">
                                 <button
                                   type="button"
                                   aria-label="-1"
@@ -994,7 +990,7 @@ export function AdminDashboard({
                                       quantity: String(Math.max(0, qtyVal - 1)),
                                     })
                                   }
-                                  className="inline-flex w-9 items-center justify-center text-muted-foreground transition-colors hover:bg-surface hover:text-foreground cursor-pointer"
+                                  className="inline-flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                                 >
                                   <Minus className="size-3.5" />
                                 </button>
@@ -1017,7 +1013,7 @@ export function AdminDashboard({
                                       quantity: String(qtyVal + 1),
                                     })
                                   }
-                                  className="inline-flex w-9 items-center justify-center text-muted-foreground transition-colors hover:bg-surface hover:text-foreground cursor-pointer"
+                                  className="inline-flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                                 >
                                   <Plus className="size-3.5" />
                                 </button>
@@ -1025,10 +1021,9 @@ export function AdminDashboard({
                             </div>
                           </div>
 
-                          {/* Live preview & save button */}
-                          <div className="flex items-center justify-between gap-4 border-t border-border pt-4 xl:w-[270px] xl:shrink-0 xl:border-t-0 xl:pt-0">
-                            <div className="min-w-0 space-y-0.5 text-xs">
-                              <p className="text-[11px] text-muted-foreground">{t.finalPrice}</p>
+                          {/* Live preview & save button aligned with the h-10 input row */}
+                          <div className="flex items-center justify-between gap-4 border-t border-border pt-4 xl:mt-[30px] xl:border-t-0 xl:pt-0">
+                            <div className="flex min-h-10 min-w-0 flex-col justify-center space-y-0.5 text-xs">
                               <div className="flex flex-wrap items-baseline gap-2" dir="ltr">
                                 <span className="font-mono text-base font-bold tabular-nums text-foreground">
                                   {formatLocalizedPrice(previewFinal, "DA", locale)}
@@ -1064,12 +1059,12 @@ export function AdminDashboard({
                               type="button"
                               disabled={isSaving || (!isDirty && !isSaved)}
                               onClick={() => void handleSaveProduct(product)}
-                              className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 px-4 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
+                              className={`inline-flex h-10 min-w-[108px] shrink-0 items-center justify-center gap-1.5 px-4 text-xs font-bold transition-all cursor-pointer disabled:cursor-default ${
                                 isSaved
                                   ? "bg-emerald-600 text-white"
                                   : isDirty
                                     ? "bg-foreground text-background hover:opacity-85"
-                                    : "border border-border bg-surface text-muted-foreground"
+                                    : "border border-border bg-transparent text-muted-foreground"
                               }`}
                             >
                               {isSaved ? (
